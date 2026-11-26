@@ -1,0 +1,58 @@
+@startuml 001-component
+!pragma layout smetana
+title 001 角色與活動階段同步 — 組件圖
+
+skinparam componentStyle rectangle
+skinparam shadowing false
+
+actor "老師" as Teacher
+actor "學生" as Student
+
+package "瀏覽器（純 HTML/JS）" {
+  [index.html\n角色選擇] as Index
+  [teacher.html + teacher.js\nsetup-section / control-section\nwindow.app] as TeacherUI
+  [student.html + student.js\ngroup-section / waiting-section\nwindow.app、sessionStorage] as StudentUI
+  [teacher-import.js（002）\nteacher-monitor.js（003）\nteacher-export.js、results.js（004）] as TeacherFeat #EEEEEE
+  [student-buzz.js（003）\nresults.js（004）] as StudentFeat #EEEEEE
+}
+
+node "Node.js 伺服器（單一 process，npm start）" {
+  [src/server.js\nExpress 靜態頁面 + express.json()\nSocket.IO、publishAll/Teacher/Group] as Server
+  [src/features/roles.js\nteacher:join / setGroupCount\nstart / end / student:joinGroup\nemitState → phase] as Roles
+  [src/activity.js\nActivity 狀態機（純邏輯）] as Activity
+  [features/import.js（002）] as Imp #EEEEEE
+  [features/buzz.js（003）] as Buzz #EEEEEE
+  [features/export.js（004）] as Exp #EEEEEE
+}
+
+Teacher --> Index
+Student --> Index
+Index --> TeacherUI : /teacher.html
+Index --> StudentUI : /student.html
+TeacherFeat ..> TeacherUI : 使用 window.app
+StudentFeat ..> StudentUI : 使用 window.app
+
+TeacherUI <--> Server : Socket.IO（room: teacher）
+StudentUI <--> Server : Socket.IO（room: group:<n>）
+
+Server --> Roles : 依序載入\nroles → import → buzz → export
+Server ..> Imp
+Server ..> Buzz
+Server ..> Exp
+Server --> Activity : 建立唯一實例（ctx.activity）
+Roles --> Activity : setGroupCount / start / end\ngetPhaseSnapshot
+Imp ..> Activity : checkCanImport / importSheet
+Buzz ..> Activity : submit / getTeacherState / getGroupState
+Exp ..> Activity : getResults / getExportData
+
+note right of Activity
+  狀態只存記憶體
+  失敗回傳 { ok:false, error:{ code, message } }
+  且狀態不變
+end note
+
+note bottom of Roles
+  socket.data.role / group 只由 001 寫入
+  phase 一律最先送出（模組順序固定）
+end note
+@enduml

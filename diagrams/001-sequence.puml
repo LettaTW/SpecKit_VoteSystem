@@ -1,0 +1,120 @@
+@startuml 001-sequence
+title 001 角色與活動階段同步 — 時序圖
+
+skinparam shadowing false
+autonumber
+
+actor "老師" as T
+participant "teacher.js" as TUI
+actor "學生" as S
+participant "student.js" as SUI
+participant "server.js" as Srv
+participant "features/roles.js" as R
+participant "Activity" as A
+
+== 連線與加入 ==
+T -> TUI : 入口頁選「老師」
+TUI -> Srv : connect
+Srv -> R : emitState(socket, guest)
+R -> A : getPhaseSnapshot()
+R --> TUI : phase {phase, groupCount, questionNumbers}
+TUI -> Srv : teacher:join {} + ack
+R -> R : socket.data.role = 'teacher'\njoin room "teacher"
+R --> TUI : ack {ok:true, data:{}}
+Srv -> TUI : emitState（所有模組，phase 最先）
+
+S -> SUI : 入口頁選「學生」
+SUI -> Srv : connect
+R --> SUI : phase
+alt groupCount == null
+  SUI -> S : 顯示「尚未開放選組」
+end
+
+== 老師設定組數 ==
+T -> TUI : 輸入組數 6
+TUI -> Srv : teacher:setGroupCount {count:6} + ack
+R -> R : 檢查 role == teacher（否則 NOT_TEACHER）
+R -> A : setGroupCount(6)
+alt 階段 NOT_IMPORTED / READY 且為正整數
+  A --> R : {ok:true, data:{groupCount:6}}
+  R --> TUI : ack {ok:true}
+  R -> Srv : publishAll()
+  loop 每個連線（同步走訪）
+    Srv -> R : emitState(socket, audience)
+    R -> R : evictIfOutOfRange：學生組別 > groupCount\n則清除 group、離開 room
+    R -> A : getPhaseSnapshot()
+  end
+  Srv -> TUI : phase
+  Srv -> SUI : phase
+  SUI -> S : 選單 第1組..第6組
+else 不合法
+  A --> R : {ok:false, error:{INVALID_GROUP_COUNT / INVALID_PHASE}}
+  R --> TUI : ack {ok:false, error}
+  TUI -> T : app.showError(error)，組數不變
+end
+
+== 學生選組 ==
+S -> SUI : 選「第 3 組」
+SUI -> Srv : student:joinGroup {group:3} + ack
+alt 組數已設定且 1 ≤ 3 ≤ groupCount
+  R -> R : socket.data = {role:'student', group:3}\njoin room "group:3"
+  R --> SUI : ack {ok:true, data:{group:3}}
+  SUI -> SUI : sessionStorage.group = 3\ndispatch 'group-changed'
+  Srv -> SUI : emitState（phase 最先）
+else
+  R --> SUI : ack {ok:false, error:{GROUP_COUNT_NOT_SET / INVALID_GROUP}}
+end
+
+== 匯入成功（002 觸發，範圍外） ==
+Srv -> A : importSheet({sheet, questions})
+A --> Srv : {ok:true}  phase = READY
+Srv -> Srv : publishAll()
+Srv -> TUI : phase
+Srv -> SUI : phase
+
+== 老師開始搶答 ==
+T -> TUI : 按「開始搶答」
+TUI -> Srv : teacher:start {} + ack
+R -> A : start()
+alt phase == READY 且 groupCount ≠ null
+  A --> R : {ok:true}  phase = ANSWERING
+  R --> TUI : ack {ok:true}
+  R -> Srv : publishAll()
+  Srv -> TUI : phase
+  Srv -> SUI : phase
+  SUI -> S : 切換為作答（answer-section 由 003 控制）
+else 非法
+  A --> R : {ok:false, error:{INVALID_PHASE / GROUP_COUNT_NOT_SET}}
+  R --> TUI : ack {ok:false, error}
+  TUI -> T : 顯示原因，階段不變
+end
+
+== 老師結束搶答 ==
+T -> TUI : 按「結束搶答」
+TUI -> T : confirm「結束後學生將無法再作答…」
+alt 取消
+  T --> TUI : 取消
+  TUI -> TUI : 不送出，階段不變
+else 確定
+T --> TUI : 確定
+TUI -> Srv : teacher:end {} + ack
+R -> A : end()
+A --> R : {ok:true}  phase = ENDED
+R -> Srv : publishAll()
+Srv -> SUI : phase（之後 004 送 results）
+SUI -> S : 停止作答，顯示已結束
+end
+
+== 重新整理 / 重新連線 ==
+S -> SUI : 重新整理
+SUI -> Srv : connect
+R --> SUI : phase
+SUI -> Srv : student:joinGroup {group: sessionStorage.group}
+alt 成功
+  R --> SUI : ack {ok:true}
+  Srv -> SUI : emitState
+else 失敗
+  R --> SUI : ack {ok:false}
+  SUI -> SUI : 清除 sessionStorage，回到選組畫面
+end
+@enduml

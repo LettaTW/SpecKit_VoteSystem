@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>老師端 - 課堂搶答系統</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="import.css">
+  <link rel="stylesheet" href="buzz.css">
+  <link rel="stylesheet" href="export.css">
+</head>
+<body>
+  <header>
+    <h1>老師端</h1>
+    <span>目前階段：<span id="phase-label" class="badge">連線中…</span></span>
+    <a href="/" class="muted">回入口頁</a>
+  </header>
+
+  <main>
+    <div id="error" class="error" role="alert" hidden></div>
+
+    <!-- 001：組數設定 -->
+    <section id="setup-section" hidden>
+      <h2>組數設定</h2>
+      <form id="group-count-form" class="row">
+        <label for="group-count-input">組數</label>
+        <input id="group-count-input" type="number" min="1" step="1" inputmode="numeric" placeholder="例如 6">
+        <button id="group-count-submit" type="submit">設定組數</button>
+        <span class="muted">目前組數：<strong id="group-count-current">未設定</strong></span>
+      </form>
+      <p id="group-count-locked" class="muted" hidden>搶答已開始，組數不能再變更。</p>
+    </section>
+
+    <!-- 002：匯入 Guided Notes -->
+    <section id="import-section" hidden></section>
+
+    <!-- 001：開始／結束搶答 -->
+    <section id="control-section" hidden>
+      <h2>搶答控制</h2>
+      <div class="row">
+        <button id="start-button" type="button">開始搶答</button>
+        <button id="end-button" type="button" class="danger">結束搶答</button>
+      </div>
+      <p id="control-hint" class="muted"></p>
+    </section>
+
+    <!-- 003：即時作答狀況 -->
+    <section id="monitor-section" hidden></section>
+
+    <!-- 004：搶答結果 -->
+    <section id="results-section" hidden></section>
+
+    <!-- 004：匯出 -->
+    <section id="export-section" hidden></section>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="teacher.js"></script>
+  <script src="teacher-import.js"></script>
+  <script src="teacher-monitor.js"></script>
+  <script src="results.js"></script>
+  <script src="teacher-export.js"></script>
+</body>
+</html>
