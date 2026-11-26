@@ -137,7 +137,7 @@ description: "003 作答送出與勝者判定的任務清單"
 - [X] T030 依 `specs/003-buzz-answering/quickstart.md` 在瀏覽器手動驗收 US1–US4 第 1–13 步（含注音輸入法 Enter 不誤送、含 HTML 的答案以純文字顯示），記錄結果
 - [X] T031 圖表一致性驗證（憲章原則 1）：逐項比對 `diagrams/003-class.puml` 的方法與前端狀態、`003-sequence.puml` 的 ack → publishTeacher → publishGroup 順序、`003-component.puml` 的模組關係與程式碼；不一致時擇一修正並執行 `java -jar plantuml.jar -charset UTF-8 "./diagrams/*.puml"` 重轉 PNG
 - [X] T032 [P] 機敏資料與範圍檢查：`git ls-files` 無 `.env`、`credentials/`、`sample/`（尚未決定是否納入）；`git grep -n "private_key"` 無結果；`git diff main --stat` 確認只修改 plan.md 列出的 003 檔案與 `specs/003-*`、`diagrams/003-*`
-- [ ] T033 在 PR 描述中告知組員 B：`Activity.getResults()`、`getExportData()` 已可供 004 使用（形狀依 `docs/interfaces.md` 4.3），並附上 `specs/003-buzz-answering/data-model.md` 第 3 節連結
+- [X] T033 在 PR 描述中告知組員 B：`Activity.getResults()`、`getExportData()` 已可供 004 使用（形狀依 `docs/interfaces.md` 4.3），並附上 `specs/003-buzz-answering/data-model.md` 第 3 節連結
 
 ---
 
