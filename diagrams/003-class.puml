@@ -57,16 +57,21 @@ class BuzzModule <<src/features/buzz.js>> {
   ..推送..
   teacher:state → audience.role == 'teacher'
   group:state → audience.role == 'student' 且 group ≠ null
+  ..
+  -handle(socket, event, fn)  ' ack 檢查、INVALID_INPUT、INTERNAL_ERROR
 }
 
 class StudentBuzz <<public/student-buzz.js>> {
-  -drafts : 保留未送出的輸入
-  +render()
-  -submit(questionNumber)
+  -submitted : Map<questionNumber, answer>
+  -pending : Set<questionNumber>
+  +render()  ' 題號不變時不重建 DOM，保留未送出輸入
+  -submit(questionNumber)  ' 按鈕或 Enter（非輸入法組字中）
 }
 
 class TeacherMonitor <<public/teacher-monitor.js>> {
-  +render(teacherState)
+  -latest : TeacherState | null
+  -expanded : Set<questionNumber>  ' 已展開的後到答案
+  +render()  ' 勝出醒目；後到 <details> 收合
 }
 
 Activity "1" o-- "0..*" Question

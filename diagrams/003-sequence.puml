@@ -22,8 +22,8 @@ Buzz -> A : getTeacherState()
 Buzz --> Mon : teacher:state { questions:[{number:1, submissions:[]}…] }
 
 == 第 3 組最先送出第 1 題 ==
-S3 -> B3 : 第 1 題輸入「 CPU 」按送出
-B3 -> B3 : 停用送出按鈕
+S3 -> B3 : 第 1 題輸入「 CPU 」按 Enter（或按送出）
+B3 -> B3 : 非輸入法組字中 → 不跳確認\n停用該題輸入框與按鈕
 B3 -> Srv : student:submit { questionNumber:1, answer:" CPU " } + ack
 Srv -> Buzz : （組別取自 socket.data.group = 3）
 Buzz -> A : submit({ group:3, questionNumber:1, answer:" CPU " })
@@ -48,7 +48,8 @@ Buzz -> A : submit({ group:5, … })
 A --> Buzz : { ok:true, data:{ questionNumber:1, answer:"GPU" } }
 Buzz --> B5 : ack（格式與勝出時完全相同）
 Buzz -> Srv : publishTeacher() + publishGroup(5)
-Buzz --> Mon : teacher:state（第 1 題：第 3 組 勝出、第 5 組 第 2 位）
+Buzz --> Mon : teacher:state
+Mon -> Mon : 第 1 題醒目「第 3 組 勝出」\n＋收合「另有 1 組作答」（展開狀態保留）
 Buzz --> B5 : group:state { submissions:[{1,"GPU"}] }
 
 == 拒絕的情況 ==
