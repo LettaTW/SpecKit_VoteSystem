@@ -97,6 +97,31 @@ function registerSocket(socket, ctx) {
     ctx.emitTo(socket);
   });
 
+  // 任何階段都可選組，只要組數已設定且組別在 1..N（FR-011）
+  handle(socket, 'student:joinGroup', (payload, ack) => {
+    if (!('group' in payload)) {
+      ack(fail('INVALID_INPUT', MESSAGES.INVALID_INPUT));
+      return;
+    }
+    const { groupCount } = activity.getPhaseSnapshot();
+    if (groupCount === null) {
+      ack(fail('GROUP_COUNT_NOT_SET', MESSAGES.GROUP_COUNT_NOT_SET));
+      return;
+    }
+    const group = payload.group;
+    if (!Number.isInteger(group) || group < 1 || group > groupCount) {
+      ack(fail('INVALID_GROUP', MESSAGES.invalidGroup(groupCount)));
+      return;
+    }
+    leaveGroup(socket);
+    socket.leave('teacher');
+    socket.data.role = 'student';
+    socket.data.group = group;
+    socket.join(`group:${group}`);
+    ack(ok({ group }));
+    ctx.emitTo(socket);
+  });
+
   teacherAction(socket, ctx, 'teacher:setGroupCount', (p) => activity.setGroupCount(p.count), 'count');
   teacherAction(socket, ctx, 'teacher:start', () => activity.start());
   teacherAction(socket, ctx, 'teacher:end', () => activity.end());

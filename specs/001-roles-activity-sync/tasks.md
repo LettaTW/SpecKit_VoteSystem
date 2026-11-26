@@ -82,19 +82,19 @@ description: "001 角色與活動階段同步的任務清單"
 
 ### Tests for User Story 2
 
-- [ ] T020 [P] [US2] 在 `test/activity.test.js` 撰寫 `setGroupCount` 測試：1、6、1000 成功並回傳 `{ groupCount }`；READY 可重複設定；0、-1、2.5、`'6'`、`NaN`、`null` → `INVALID_GROUP_COUNT` 且組數不變；ANSWERING、ENDED → `INVALID_PHASE` 且組數不變（檢查順序：階段優先）
-- [ ] T021 [P] [US2] 在 `test/roles.test.js` 撰寫測試：`teacher:setGroupCount` 缺 `count` → `INVALID_INPUT`；成功時 ack 後 `publishAll` 呼叫一次、失敗時不呼叫；`student:joinGroup` 組數未設定 → `GROUP_COUNT_NOT_SET`；0、N+1、2.5、`'3'` → `INVALID_GROUP`；成功時離開舊 room、加入 `group:<n>`、`socket.data = { role:'student', group }`；組數 6 → 4 後第 5 組學生在 `emitState` 中被清除組別並離開 `group:5`、收到 `phase.groupCount === 4`，第 3 組不受影響
+- [X] T020 [P] [US2] 在 `test/activity.test.js` 撰寫 `setGroupCount` 測試：1、6、1000 成功並回傳 `{ groupCount }`；READY 可重複設定；0、-1、2.5、`'6'`、`NaN`、`null` → `INVALID_GROUP_COUNT` 且組數不變；ANSWERING、ENDED → `INVALID_PHASE` 且組數不變（檢查順序：階段優先）
+- [X] T021 [P] [US2] 在 `test/roles.test.js` 撰寫測試：`teacher:setGroupCount` 缺 `count` → `INVALID_INPUT`；成功時 ack 後 `publishAll` 呼叫一次、失敗時不呼叫；`student:joinGroup` 組數未設定 → `GROUP_COUNT_NOT_SET`；0、N+1、2.5、`'3'` → `INVALID_GROUP`；成功時離開舊 room、加入 `group:<n>`、`socket.data = { role:'student', group }`；組數 6 → 4 後第 5 組學生在 `emitState` 中被清除組別並離開 `group:5`、收到 `phase.groupCount === 4`，第 3 組不受影響
 
 ### Implementation for User Story 2
 
-- [ ] T022 [US2] 在 `src/activity.js` 實作 `setGroupCount(count)`，遵守 `data-model.md` 的 `Activity.groupCount` 驗證規則與檢查順序（research R2）
-- [ ] T023 [US2] 在 `src/features/roles.js` 實作 `teacher:setGroupCount`（`requireTeacher` → `activity.setGroupCount` → ack → 成功時 `ctx.publishAll()`）
-- [ ] T024 [US2] 在 `src/features/roles.js` 實作 `student:joinGroup`（依 `data-model.md` 的選組驗證規則；寫入連線狀態 `role`、`group`；離開舊 room → 加入 `group:<n>` → ack → `ctx.emitTo(socket)`）
-- [ ] T025 [US2] 在 `src/features/roles.js` 的 `emitState` 前段實作 `evictIfOutOfRange(socket, activity)`：學生的連線狀態 `group`（`data-model.md`）超出 `Activity.groupCount` 或組數為 `null` 時，清除 `group` 並離開 room（research R5）
-- [ ] T026 [US2] 在 `public/teacher.js` 實作 `setup-section`：組數輸入框（`type="number" min="1" step="1"`）、「設定組數」按鈕、目前組數顯示；空白送 `null`，否則送 `Number(value)`（research R2）；ack 失敗用 `app.showError`；依 `phase` 在 ANSWERING／ENDED 停用（research R8）
-- [ ] T027 [US2] 在 `public/student.js` 實作 `group-section`：組數為 `null` 顯示「老師尚未開放選組」；否則產生「第 1 組」…「第 N 組」選單與「加入」按鈕，重繪時保留目前選擇（FR-024）；`app.state.group === null` 時任何階段都顯示（research R7、Clarifications Q2）
-- [ ] T028 [US2] 在 `public/student.js` 實作選組流程：送 `socket.emit('student:joinGroup', { group: n }, ack)`（附 ack callback）→ 成功時 `app.state.group = n`、寫入 `data-model.md` 前端狀態 `sessionStorage['group']`、發出 `group-changed` → 失敗用 `app.showError`；收到 `phase` 時若記住的組別超出 `groupCount` 或組數為 `null`，清除 `sessionStorage`、`app.state.group = null`、發出 `group-changed`（`data-model.md` 前端狀態 `group`）
-- [ ] T029 [US2] 在 `public/student.js` 實作 `waiting-section`：已選組且階段為 NOT_IMPORTED／READY 時顯示「第 x 組，等待老師開始搶答」；ANSWERING／ENDED 且已選組時，`group-section` 與 `waiting-section` 都隱藏（research R7）
+- [X] T022 [US2] 在 `src/activity.js` 實作 `setGroupCount(count)`，遵守 `data-model.md` 的 `Activity.groupCount` 驗證規則與檢查順序（research R2）
+- [X] T023 [US2] 在 `src/features/roles.js` 實作 `teacher:setGroupCount`（`requireTeacher` → `activity.setGroupCount` → ack → 成功時 `ctx.publishAll()`）
+- [X] T024 [US2] 在 `src/features/roles.js` 實作 `student:joinGroup`（依 `data-model.md` 的選組驗證規則；寫入連線狀態 `role`、`group`；離開舊 room → 加入 `group:<n>` → ack → `ctx.emitTo(socket)`）
+- [X] T025 [US2] 在 `src/features/roles.js` 的 `emitState` 前段實作 `evictIfOutOfRange(socket, activity)`：學生的連線狀態 `group`（`data-model.md`）超出 `Activity.groupCount` 或組數為 `null` 時，清除 `group` 並離開 room（research R5）
+- [X] T026 [US2] 在 `public/teacher.js` 實作 `setup-section`：組數輸入框（`type="number" min="1" step="1"`）、「設定組數」按鈕、目前組數顯示；空白送 `null`，否則送 `Number(value)`（research R2）；ack 失敗用 `app.showError`；依 `phase` 在 ANSWERING／ENDED 停用（research R8）
+- [X] T027 [US2] 在 `public/student.js` 實作 `group-section`：組數為 `null` 顯示「老師尚未開放選組」；否則產生「第 1 組」…「第 N 組」選單與「加入」按鈕，重繪時保留目前選擇（FR-024）；`app.state.group === null` 時任何階段都顯示（research R7、Clarifications Q2）
+- [X] T028 [US2] 在 `public/student.js` 實作選組流程：送 `socket.emit('student:joinGroup', { group: n }, ack)`（附 ack callback）→ 成功時 `app.state.group = n`、寫入 `data-model.md` 前端狀態 `sessionStorage['group']`、發出 `group-changed` → 失敗用 `app.showError`；收到 `phase` 時若記住的組別超出 `groupCount` 或組數為 `null`，清除 `sessionStorage`、`app.state.group = null`、發出 `group-changed`（`data-model.md` 前端狀態 `group`）
+- [X] T029 [US2] 在 `public/student.js` 實作 `waiting-section`：已選組且階段為 NOT_IMPORTED／READY 時顯示「第 x 組，等待老師開始搶答」；ANSWERING／ENDED 且已選組時，`group-section` 與 `waiting-section` 都隱藏（research R7）
 
 **Checkpoint**: US1、US2 皆可獨立驗收。
 
@@ -108,16 +108,16 @@ description: "001 角色與活動階段同步的任務清單"
 
 ### Tests for User Story 3
 
-- [ ] T030 [P] [US3] 在 `test/activity.test.js` 撰寫測試：`checkCanImport` 僅 NOT_IMPORTED、READY 成功；`importSheet` NOT_IMPORTED → READY 並回傳 `{ questionNumbers }`，且 `onPhaseChange` 收到 `('NOT_IMPORTED', 'READY')`；重新匯入時收到 `('READY', 'READY')`；失敗時不呼叫 `onPhaseChange`；READY 重新匯入取代題目、清空 submissions、保留組數；sheet 或 questions 格式錯誤（空陣列、題號重複、非整數座標、缺 `sheetTitle`）→ `INVALID_INPUT` 且狀態不變；ANSWERING、ENDED → `INVALID_PHASE`
-- [ ] T031 [P] [US3] 在 `test/activity.test.js` 撰寫測試：`start` READY + 組數 → ANSWERING；NOT_IMPORTED → `INVALID_PHASE`；READY 無組數 → `GROUP_COUNT_NOT_SET`；ANSWERING、ENDED → `INVALID_PHASE`；`end` ANSWERING → ENDED；NOT_IMPORTED、READY、ENDED → `INVALID_PHASE`；每個失敗案例都確認 `getPhaseSnapshot()` 不變且 `onPhaseChange` 未被呼叫；成功的 `start`／`end` 各通知一次
-- [ ] T032 [P] [US3] 在 `test/roles.test.js` 撰寫測試：老師 `teacher:start`／`teacher:end` 成功時 ack 後 `publishAll` 呼叫一次；Activity 回傳失敗時 ack 帶相同 `error` 且 `publishAll` 未被呼叫
+- [X] T030 [P] [US3] 在 `test/activity.test.js` 撰寫測試：`checkCanImport` 僅 NOT_IMPORTED、READY 成功；`importSheet` NOT_IMPORTED → READY 並回傳 `{ questionNumbers }`，且 `onPhaseChange` 收到 `('NOT_IMPORTED', 'READY')`；重新匯入時收到 `('READY', 'READY')`；失敗時不呼叫 `onPhaseChange`；READY 重新匯入取代題目、清空 submissions、保留組數；sheet 或 questions 格式錯誤（空陣列、題號重複、非整數座標、缺 `sheetTitle`）→ `INVALID_INPUT` 且狀態不變；ANSWERING、ENDED → `INVALID_PHASE`
+- [X] T031 [P] [US3] 在 `test/activity.test.js` 撰寫測試：`start` READY + 組數 → ANSWERING；NOT_IMPORTED → `INVALID_PHASE`；READY 無組數 → `GROUP_COUNT_NOT_SET`；ANSWERING、ENDED → `INVALID_PHASE`；`end` ANSWERING → ENDED；NOT_IMPORTED、READY、ENDED → `INVALID_PHASE`；每個失敗案例都確認 `getPhaseSnapshot()` 不變且 `onPhaseChange` 未被呼叫；成功的 `start`／`end` 各通知一次
+- [X] T032 [P] [US3] 在 `test/roles.test.js` 撰寫測試：老師 `teacher:start`／`teacher:end` 成功時 ack 後 `publishAll` 呼叫一次；Activity 回傳失敗時 ack 帶相同 `error` 且 `publishAll` 未被呼叫
 
 ### Implementation for User Story 3
 
-- [ ] T033 [US3] 在 `src/activity.js` 實作 `checkCanImport()` 與 `importSheet({ sheet, questions })`：遵守 `data-model.md` 的 `Activity.phase` 轉移表，以及 `Activity.sheet`、`Activity.questions` 的驗證規則（research R11）；成功時重設 `Activity.submissions` 為新的空 `Map`，`Activity.groupCount` 保留，並以 `setPhase('READY')` 改變階段（觸發 `onPhaseChange`）
-- [ ] T034 [US3] 在 `src/activity.js` 實作 `start()`、`end()`：遵守 `data-model.md` 的 `Activity.phase` 轉移表與錯誤訊息；成功時以 `setPhase()` 改變階段（觸發 `onPhaseChange`，research R9）
-- [ ] T035 [US3] 在 `src/features/roles.js` 實作 `teacher:start`、`teacher:end`（`requireTeacher` → Activity 方法 → ack → 成功時 `ctx.publishAll()`）
-- [ ] T036 [US3] 在 `public/teacher.js` 實作 `control-section`：目前階段的繁中名稱（data-model.md 第 4 節）、「開始搶答」（僅 READY 啟用）、「結束搶答」（僅 ANSWERING 啟用，送出前 `window.confirm('結束後學生將無法再作答，確定要結束搶答嗎？')`，取消則不送出；FR-019a）；ack 失敗用 `app.showError`
+- [X] T033 [US3] 在 `src/activity.js` 實作 `checkCanImport()` 與 `importSheet({ sheet, questions })`：遵守 `data-model.md` 的 `Activity.phase` 轉移表，以及 `Activity.sheet`、`Activity.questions` 的驗證規則（research R11）；成功時重設 `Activity.submissions` 為新的空 `Map`，`Activity.groupCount` 保留，並以 `setPhase('READY')` 改變階段（觸發 `onPhaseChange`）
+- [X] T034 [US3] 在 `src/activity.js` 實作 `start()`、`end()`：遵守 `data-model.md` 的 `Activity.phase` 轉移表與錯誤訊息；成功時以 `setPhase()` 改變階段（觸發 `onPhaseChange`，research R9）
+- [X] T035 [US3] 在 `src/features/roles.js` 實作 `teacher:start`、`teacher:end`（`requireTeacher` → Activity 方法 → ack → 成功時 `ctx.publishAll()`）
+- [X] T036 [US3] 在 `public/teacher.js` 實作 `control-section`：目前階段的繁中名稱（data-model.md 第 4 節）、「開始搶答」（僅 READY 啟用）、「結束搶答」（僅 ANSWERING 啟用，送出前 `window.confirm('結束後學生將無法再作答，確定要結束搶答嗎？')`，取消則不送出；FR-019a）；ack 失敗用 `app.showError`
 
 **Checkpoint**: US1–US3 皆可獨立驗收。
 

@@ -37,6 +37,35 @@ function fail(code, message) {
   return { ok: false, error: { code, message } };
 }
 
+function isNonNegativeInteger(v) {
+  return Number.isInteger(v) && v >= 0;
+}
+
+function isObject(v) {
+  return v !== null && typeof v === 'object' && !Array.isArray(v);
+}
+
+/** importSheet 的輸入驗證（data-model.md Activity.sheet、Activity.questions） */
+function isValidImport(input) {
+  if (!isObject(input)) return false;
+  const { sheet, questions } = input;
+  if (!isObject(sheet)) return false;
+  if (typeof sheet.spreadsheetId !== 'string' || sheet.spreadsheetId === '') return false;
+  if (!Number.isInteger(sheet.sheetId)) return false;
+  if (typeof sheet.sheetTitle !== 'string') return false;
+  if (!Array.isArray(questions) || questions.length === 0) return false;
+
+  const seen = new Set();
+  for (const q of questions) {
+    if (!isObject(q)) return false;
+    if (!Number.isInteger(q.number) || q.number < 1 || seen.has(q.number)) return false;
+    seen.add(q.number);
+    if (!isObject(q.answerCell)) return false;
+    if (!isNonNegativeInteger(q.answerCell.row) || !isNonNegativeInteger(q.answerCell.col)) return false;
+  }
+  return true;
+}
+
 class Activity {
   /**
    * @param {{ onPhaseChange?: (from: string, to: string) => void }} [options]
@@ -56,6 +85,66 @@ class Activity {
     const from = this.phase;
     this.phase = to;
     if (this._onPhaseChange) this._onPhaseChange(from, to);
+  }
+
+  /**
+   * 設定組數：僅限未匯入、準備中；必須是正整數 number（不接受字串）。
+   * 檢查順序：INVALID_PHASE → INVALID_GROUP_COUNT（interfaces 4.2）。
+   */
+  setGroupCount(count) {
+    if (this.phase !== PHASES.NOT_IMPORTED && this.phase !== PHASES.READY) {
+      return fail('INVALID_PHASE', MESSAGES.GROUP_COUNT_LOCKED);
+    }
+    if (!Number.isInteger(count) || count < 1) {
+      return fail('INVALID_GROUP_COUNT', MESSAGES.INVALID_GROUP_COUNT);
+    }
+    this.groupCount = count;
+    return ok({ groupCount: count });
+  }
+
+  /** 只在未匯入、準備中允許匯入（FR-018） */
+  checkCanImport() {
+    if (this.phase !== PHASES.NOT_IMPORTED && this.phase !== PHASES.READY) {
+      return fail('INVALID_PHASE', MESSAGES.IMPORT_LOCKED);
+    }
+    return ok({});
+  }
+
+  /**
+   * 匯入（或重新匯入）題目：取代 sheet 與 questions、清空 submissions、階段變為準備中，組數保留。
+   * 檢查順序：INVALID_PHASE → INVALID_INPUT（research R11）。
+   */
+  importSheet(input) {
+    const allowed = this.checkCanImport();
+    if (!allowed.ok) return allowed;
+    if (!isValidImport(input)) return fail('INVALID_INPUT', MESSAGES.INVALID_IMPORT);
+
+    const { sheet, questions } = input;
+    this.sheet = { spreadsheetId: sheet.spreadsheetId, sheetId: sheet.sheetId, sheetTitle: sheet.sheetTitle };
+    this.questions = questions.map((q) => ({
+      number: q.number,
+      answerCell: { row: q.answerCell.row, col: q.answerCell.col },
+    }));
+    this.submissions = new Map();
+    this._setPhase(PHASES.READY);
+    return ok({ questionNumbers: this.questions.map((q) => q.number) });
+  }
+
+  /** 準備中且已設定組數 → 搶答中 */
+  start() {
+    if (this.phase === PHASES.NOT_IMPORTED) return fail('INVALID_PHASE', MESSAGES.START_NOT_IMPORTED);
+    if (this.phase !== PHASES.READY) return fail('INVALID_PHASE', MESSAGES.START_ALREADY);
+    if (this.groupCount === null) return fail('GROUP_COUNT_NOT_SET', MESSAGES.GROUP_COUNT_NOT_SET);
+    this._setPhase(PHASES.ANSWERING);
+    return ok({});
+  }
+
+  /** 搶答中 → 已結束（最終階段） */
+  end() {
+    if (this.phase === PHASES.ENDED) return fail('INVALID_PHASE', MESSAGES.END_ALREADY);
+    if (this.phase !== PHASES.ANSWERING) return fail('INVALID_PHASE', MESSAGES.END_NOT_STARTED);
+    this._setPhase(PHASES.ENDED);
+    return ok({});
   }
 
   /** 推送給所有連線的公開狀態（複本） */
