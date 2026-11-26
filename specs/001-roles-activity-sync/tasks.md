@@ -147,7 +147,7 @@ description: "001 角色與活動階段同步的任務清單"
 
 - [X] T041 [P] 建立 `README.md`：功能簡介、需求（Node ≥ 22）、`npm install`／`npm test`／`npm start`、開啟 `http://localhost:3000`；並保留 002（Service Account 設定）、003、004 的章節標題供各自補充（FR-026）
 - [X] T042 執行 `npm test`，記錄實際指令與完整輸出（憲章原則 4）；失敗則修正後重跑
-- [ ] T043 依 `specs/001-roles-activity-sync/quickstart.md` 手動驗收 US1–US4：US1、US2 用 `npm start`，US3、US4 用 quickstart 的「示範啟動」指令；US4 至少開 10 個學生分頁，目測切換在 1 秒內（SC-002、SC-003）；記錄每一步的結果
+- [X] T043 依 `specs/001-roles-activity-sync/quickstart.md` 手動驗收 US1–US4：US1、US2 用 `npm start`，US3、US4 用 quickstart 的「示範啟動」指令；US4 至少開 10 個學生分頁，目測切換在 1 秒內（SC-002、SC-003）；記錄每一步的結果
 - [X] T044 圖表一致性驗證（憲章原則 1）：逐項比對 `diagrams/001-class.puml` 的方法與欄位、`001-sequence.puml` 的事件與 ack／publishAll 順序、`001-component.puml` 的模組關係與程式碼；不一致時以程式或圖表擇一修正，並執行 `java -jar plantuml.jar -charset UTF-8 "./diagrams/*.puml"` 重轉 PNG
 - [X] T045 [P] 機敏資料檢查（憲章原則 3）：`git ls-files` 確認沒有 `.env`、`credentials/`；`git grep -n "private_key"` 無結果；確認錯誤訊息與 log 不含 payload 或路徑
 - [ ] T046 告知組員 B（並記錄在 PR 描述中）：spec Clarifications Q2 決定「已結束」時未選組的學生須先選組，因此 004 的 `public/results.js` 須在 `app.state.group !== null` 時才顯示 `results-section`（學生端）並監聽 `group-changed`；詢問 B 是否要把此規則寫入 `docs/interfaces.md` 7.2（需雙方同意後由提出者修改）
