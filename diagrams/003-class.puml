@@ -1,0 +1,93 @@
+@startuml 003-class
+!pragma layout smetana
+title 003 作答送出與勝者判定 — 類別圖
+
+skinparam shadowing false
+hide empty members
+
+class Activity <<src/activity.js>> {
+  +phase : string
+  +groupCount : number | null
+  +sheet : { spreadsheetId, sheetId, sheetTitle } | null
+  +questions : Question[]
+  +submissions : Map<number, Submission[]>
+  ..003 實作..
+  +submit({ group, questionNumber, answer }) : Result
+  +getTeacherState() : TeacherState
+  +getGroupState(group) : GroupState
+  +getResults() : QuestionResult[] | null
+  +getExportData() : ExportData | null
+}
+
+class Question {
+  +number : number
+  +answerCell : { row, col }
+}
+
+class Submission {
+  +group : number
+  +answer : string      ' trim 後
+  +receivedAt : number  ' epoch 毫秒
+}
+
+class TeacherState <<複本>> {
+  +questions : { number, submissions: Submission[] }[]
+}
+
+class GroupState <<複本>> {
+  +group : number
+  +submissions : { questionNumber, answer }[]
+}
+
+class QuestionResult <<複本>> {
+  +number : number
+  +winner : { group, answer } | null
+}
+
+class ExportData <<複本>> {
+  +sheet : { spreadsheetId, sheetId, sheetTitle }
+  +cells : { answerCell: { row, col }, answer }[]
+}
+
+class BuzzModule <<src/features/buzz.js>> {
+  +registerSocket(socket, ctx)
+  +emitState(socket, audience, ctx)
+  ..事件..
+  student:submit { questionNumber, answer } + ack
+  ..推送..
+  teacher:state → audience.role == 'teacher'
+  group:state → audience.role == 'student' 且 group ≠ null
+}
+
+class StudentBuzz <<public/student-buzz.js>> {
+  -drafts : 保留未送出的輸入
+  +render()
+  -submit(questionNumber)
+}
+
+class TeacherMonitor <<public/teacher-monitor.js>> {
+  +render(teacherState)
+}
+
+Activity "1" o-- "0..*" Question
+Activity "1" o-- "0..*" Submission : submissions[q]\n依接收順序，[0] 為勝者
+Activity ..> TeacherState
+Activity ..> GroupState
+Activity ..> QuestionResult
+Activity ..> ExportData
+BuzzModule ..> Activity : 透過 ctx
+StudentBuzz ..> BuzzModule : student:submit / group:state
+TeacherMonitor ..> BuzzModule : teacher:state
+
+note right of Activity
+  submit 檢查順序（interfaces 4.2）：
+  1. phase ≠ ANSWERING → INVALID_PHASE
+  2. group 非 1..groupCount 整數 → INVALID_GROUP
+  3. 題號不存在 → UNKNOWN_QUESTION
+  4. answer.trim() 為空 → EMPTY_ANSWER
+  5. 本組已送出此題 → ALREADY_SUBMITTED
+  成功：push { group, answer(trim), receivedAt }
+  回傳 { questionNumber, answer }（不透露勝負）
+  getResults / getExportData：僅 ENDED，否則 null
+end note
+@enduml
