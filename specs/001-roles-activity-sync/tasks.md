@@ -39,11 +39,11 @@ description: "001 角色與活動階段同步的任務清單"
 
 **⚠️ CRITICAL**: 完成前不能開始任何 User Story。
 
-- [ ] T006 [P] 在 `test/activity.test.js` 撰寫初始狀態測試：`phase === 'NOT_IMPORTED'`、`groupCount === null`、`getPhaseSnapshot()` 回傳 `{ phase, groupCount, questionNumbers: [] }`、修改回傳值不影響內部狀態、`PHASES` 為凍結物件（contracts/activity.md）
-- [ ] T007 在 `src/activity.js` 建立 `PHASES` 與 `Activity` 類別骨架：欄位依 `data-model.md` 的 `Activity.phase`、`Activity.groupCount`、`Activity.sheet`、`Activity.questions`、`Activity.submissions` 初始化；實作 `getPhaseSnapshot()`（`questionNumbers` 由 `Activity.questions` 衍生、回傳複本）；建立內部 `ok(data)`、`fail(code, message)` 輔助函式與錯誤訊息常數（data-model.md「錯誤訊息」）；匯出 `{ Activity, PHASES }`
+- [ ] T006 [P] 在 `test/activity.test.js` 撰寫初始狀態測試：`phase === 'NOT_IMPORTED'`、`groupCount === null`、`getPhaseSnapshot()` 回傳 `{ phase, groupCount, questionNumbers: [] }`、修改回傳值不影響內部狀態、`PHASES` 為凍結物件、`new Activity()` 與 `new Activity({ onPhaseChange })` 都可建立（contracts/activity.md）
+- [ ] T007 在 `src/activity.js` 建立 `PHASES` 與 `Activity` 類別骨架：建構子 `constructor({ onPhaseChange } = {})` 保存可選的通知函式，並提供內部 `setPhase(to)`（改變階段後若有 `onPhaseChange` 則呼叫 `(from, to)`；`activity.js` 不得呼叫 `console`，research R9）；欄位依 `data-model.md` 的 `Activity.phase`、`Activity.groupCount`、`Activity.sheet`、`Activity.questions`、`Activity.submissions` 初始化；實作 `getPhaseSnapshot()`（`questionNumbers` 由 `Activity.questions` 衍生、回傳複本）；建立內部 `ok(data)`、`fail(code, message)` 輔助函式與錯誤訊息常數（data-model.md「錯誤訊息」）；匯出 `{ Activity, PHASES }`
 - [ ] T008 [P] 在 `test/server.test.js` 撰寫測試：以 `createServer({ modules })` 注入三個假模組，確認 `publishAll()` 對每個連線依模組順序呼叫 `emitState`、每次呼叫前重新計算 `audience`（前一個模組修改 `socket.data.group` 後，下一個模組看到新值）、模組可省略任何函式（contracts/server-ctx.md、research R4、R5）
-- [ ] T009 實作 `src/server.js`：`createServer({ modules } = {})` 預設依序載入 `roles → import → buzz → export`；建立 `Activity`、`express.json()`、`express.static('public')`、Socket.IO；`connection` 時設定 `socket.data = { role:'guest', group:null }`（`data-model.md` 連線狀態 `role`、`group`）→ 呼叫各模組 `registerSocket` → `emitAllTo(socket)`；`ctx.publishAll / publishTeacher / publishGroup` 以 `adapter.rooms` 同步走訪（research R4）；另提供 001 內部用的 `ctx.emitTo(socket)`（對單一連線依序執行所有模組 `emitState`，contracts/server-ctx.md）；回傳 `{ app, httpServer, io, activity, ctx }`；僅 `require.main === module` 時 `listen(process.env.PORT || 3000)` 並印出網址
-- [ ] T010 [P] 在 `test/roles.test.js` 建立假 socket／假 ctx 測試工具（記錄 `join`、`leave`、`emit`，可觸發已註冊事件並取得 ack 結果；ctx 記錄 `publishAll` 呼叫次數），並撰寫共用行為測試：沒有 ack 的事件不拋錯；payload 為 `null` 或字串 → `INVALID_INPUT`；處理器拋出例外 → `INTERNAL_ERROR`（contracts/socket-events.md）
+- [ ] T009 實作 `src/server.js`：`createServer({ modules } = {})` 預設依序載入 `roles → import → buzz → export`；建立 `new Activity({ onPhaseChange: (from, to) => console.log(\`[activity] ${from} → ${to}\`) })`（research R9）、`express.json()`、`express.static(path.join(__dirname, '..', 'public'))`（不依賴啟動時的目前目錄）、Socket.IO；`connection` 時設定 `socket.data = { role:'guest', group:null }`（`data-model.md` 連線狀態 `role`、`group`）→ 呼叫各模組 `registerSocket` → `emitAllTo(socket)`；`ctx.publishAll / publishTeacher / publishGroup` 以 `adapter.rooms` 同步走訪（research R4）；另提供 001 內部用的 `ctx.emitTo(socket)`（對單一連線依序執行所有模組 `emitState`，contracts/server-ctx.md）；回傳 `{ app, httpServer, io, activity, ctx }`；僅 `require.main === module` 時 `listen(process.env.PORT || 3000)` 並印出網址
+- [ ] T010 [P] 在 `test/roles.test.js` 建立假 socket／假 ctx 測試工具（記錄 `join`、`leave`、`emit`，可觸發已註冊事件並取得 ack 結果；ctx 含真的 `Activity`，並記錄 `publishAll()` 呼叫次數與 `emitTo(socket)` 的呼叫對象，`emitTo` 會實際呼叫 `roles.emitState` 讓假 socket 收到 `phase`），並撰寫共用行為測試：沒有 ack 的事件不拋錯；payload 為 `null` 或字串 → `INVALID_INPUT`；處理器拋出例外 → `INTERNAL_ERROR`（contracts/socket-events.md）
 - [ ] T011 在 `src/features/roles.js` 建立模組骨架：事件包裝函式 `handle(socket, name, fn)`（`typeof ack !== 'function'` 時忽略、payload 必須是物件否則 `INVALID_INPUT`、`try/catch` 回 `INTERNAL_ERROR` 並以 `console.error` 只印事件名稱與錯誤類型，research R9）；`emitState(socket, audience, ctx)` 送出 `phase`（`activity.getPhaseSnapshot()`）
 - [ ] T012 [P] 建立 `public/style.css`：全站共用樣式（版面、按鈕、停用狀態、錯誤訊息區、`[hidden]` 隱藏）
 
@@ -67,7 +67,7 @@ description: "001 角色與活動階段同步的任務清單"
 - [ ] T015 [P] [US1] 建立 `public/index.html`：標題與兩個連結「我是老師」→ `/teacher.html`、「我是學生」→ `/student.html`，無任何輸入欄位（contracts/frontend.md）
 - [ ] T016 [P] [US1] 建立 `public/teacher.html`：六個容器 `setup-section`、`import-section`、`control-section`、`monitor-section`、`results-section`、`export-section`（皆 `hidden`）、錯誤訊息區，以及 contracts/frontend.md 規定順序的 `<link>`／`<script>`
 - [ ] T017 [P] [US1] 建立 `public/student.html`：四個容器 `group-section`、`waiting-section`、`answer-section`、`results-section`（皆 `hidden`）、錯誤訊息區，以及規定順序的 `<link>`／`<script>`
-- [ ] T018 [US1] 建立 `public/teacher.js`：IIFE；`io()` 建立唯一連線；`window.app = { socket, state:{ phase:null, group:null }, showError }`（`data-model.md` 前端狀態 `phase`、`group`；`showError` 以 `textContent` 顯示 `error.message`）；最先註冊 `socket.on('phase')` 更新 `app.state.phase`；每次 `connect` 送 `teacher:join`
+- [ ] T018 [US1] 建立 `public/teacher.js`：IIFE；`io()` 建立唯一連線；`window.app = { socket, state:{ phase:null, group:null }, showError }`（`data-model.md` 前端狀態 `phase`、`group`；`showError` 以 `textContent` 顯示 `error.message`）；最先註冊 `socket.on('phase')` 更新 `app.state.phase`；每次 `connect` 送 `socket.emit('teacher:join', {}, ack)`（**必須附 ack callback**，否則伺服器會忽略此事件，contracts/socket-events.md），ack 失敗時 `app.showError(ack.error)`
 - [ ] T019 [US1] 建立 `public/student.js` 基本結構：IIFE；`io()`；`window.app`（同上）；最先註冊 `socket.on('phase')` 更新 `app.state.phase`
 
 **Checkpoint**: US1 可獨立驗收（quickstart.md US1）。
@@ -93,7 +93,7 @@ description: "001 角色與活動階段同步的任務清單"
 - [ ] T025 [US2] 在 `src/features/roles.js` 的 `emitState` 前段實作 `evictIfOutOfRange(socket, activity)`：學生的連線狀態 `group`（`data-model.md`）超出 `Activity.groupCount` 或組數為 `null` 時，清除 `group` 並離開 room（research R5）
 - [ ] T026 [US2] 在 `public/teacher.js` 實作 `setup-section`：組數輸入框（`type="number" min="1" step="1"`）、「設定組數」按鈕、目前組數顯示；空白送 `null`，否則送 `Number(value)`（research R2）；ack 失敗用 `app.showError`；依 `phase` 在 ANSWERING／ENDED 停用（research R8）
 - [ ] T027 [US2] 在 `public/student.js` 實作 `group-section`：組數為 `null` 顯示「老師尚未開放選組」；否則產生「第 1 組」…「第 N 組」選單與「加入」按鈕，重繪時保留目前選擇（FR-024）；`app.state.group === null` 時任何階段都顯示（research R7、Clarifications Q2）
-- [ ] T028 [US2] 在 `public/student.js` 實作選組流程：送 `student:joinGroup` → 成功時 `app.state.group = n`、`sessionStorage.setItem('group', n)`、發出 `group-changed` → 失敗用 `app.showError`；收到 `phase` 時若記住的組別超出 `groupCount` 或組數為 `null`，清除 `sessionStorage`、`app.state.group = null`、發出 `group-changed`（`data-model.md` 前端狀態 `group`）
+- [ ] T028 [US2] 在 `public/student.js` 實作選組流程：送 `socket.emit('student:joinGroup', { group: n }, ack)`（附 ack callback）→ 成功時 `app.state.group = n`、寫入 `data-model.md` 前端狀態 `sessionStorage['group']`、發出 `group-changed` → 失敗用 `app.showError`；收到 `phase` 時若記住的組別超出 `groupCount` 或組數為 `null`，清除 `sessionStorage`、`app.state.group = null`、發出 `group-changed`（`data-model.md` 前端狀態 `group`）
 - [ ] T029 [US2] 在 `public/student.js` 實作 `waiting-section`：已選組且階段為 NOT_IMPORTED／READY 時顯示「第 x 組，等待老師開始搶答」；ANSWERING／ENDED 且已選組時，`group-section` 與 `waiting-section` 都隱藏（research R7）
 
 **Checkpoint**: US1、US2 皆可獨立驗收。
@@ -108,14 +108,14 @@ description: "001 角色與活動階段同步的任務清單"
 
 ### Tests for User Story 3
 
-- [ ] T030 [P] [US3] 在 `test/activity.test.js` 撰寫測試：`checkCanImport` 僅 NOT_IMPORTED、READY 成功；`importSheet` NOT_IMPORTED → READY 並回傳 `{ questionNumbers }`；READY 重新匯入取代題目、清空 submissions、保留組數；sheet 或 questions 格式錯誤（空陣列、題號重複、非整數座標、缺 `sheetTitle`）→ `INVALID_INPUT` 且狀態不變；ANSWERING、ENDED → `INVALID_PHASE`
-- [ ] T031 [P] [US3] 在 `test/activity.test.js` 撰寫測試：`start` READY + 組數 → ANSWERING；NOT_IMPORTED → `INVALID_PHASE`；READY 無組數 → `GROUP_COUNT_NOT_SET`；ANSWERING、ENDED → `INVALID_PHASE`；`end` ANSWERING → ENDED；NOT_IMPORTED、READY、ENDED → `INVALID_PHASE`；每個失敗案例都確認 `getPhaseSnapshot()` 不變
+- [ ] T030 [P] [US3] 在 `test/activity.test.js` 撰寫測試：`checkCanImport` 僅 NOT_IMPORTED、READY 成功；`importSheet` NOT_IMPORTED → READY 並回傳 `{ questionNumbers }`，且 `onPhaseChange` 收到 `('NOT_IMPORTED', 'READY')`；重新匯入時收到 `('READY', 'READY')`；失敗時不呼叫 `onPhaseChange`；READY 重新匯入取代題目、清空 submissions、保留組數；sheet 或 questions 格式錯誤（空陣列、題號重複、非整數座標、缺 `sheetTitle`）→ `INVALID_INPUT` 且狀態不變；ANSWERING、ENDED → `INVALID_PHASE`
+- [ ] T031 [P] [US3] 在 `test/activity.test.js` 撰寫測試：`start` READY + 組數 → ANSWERING；NOT_IMPORTED → `INVALID_PHASE`；READY 無組數 → `GROUP_COUNT_NOT_SET`；ANSWERING、ENDED → `INVALID_PHASE`；`end` ANSWERING → ENDED；NOT_IMPORTED、READY、ENDED → `INVALID_PHASE`；每個失敗案例都確認 `getPhaseSnapshot()` 不變且 `onPhaseChange` 未被呼叫；成功的 `start`／`end` 各通知一次
 - [ ] T032 [P] [US3] 在 `test/roles.test.js` 撰寫測試：老師 `teacher:start`／`teacher:end` 成功時 ack 後 `publishAll` 呼叫一次；Activity 回傳失敗時 ack 帶相同 `error` 且 `publishAll` 未被呼叫
 
 ### Implementation for User Story 3
 
-- [ ] T033 [US3] 在 `src/activity.js` 實作 `checkCanImport()` 與 `importSheet({ sheet, questions })`：遵守 `data-model.md` 的 `Activity.phase` 轉移表，以及 `Activity.sheet`、`Activity.questions` 的驗證規則（research R11）；成功時重設 `Activity.submissions` 為新的空 `Map`，`Activity.groupCount` 保留
-- [ ] T034 [US3] 在 `src/activity.js` 實作 `start()`、`end()`：遵守 `data-model.md` 的 `Activity.phase` 轉移表與錯誤訊息；階段變更時 `console.log('[activity] FROM → TO')`（research R9）
+- [ ] T033 [US3] 在 `src/activity.js` 實作 `checkCanImport()` 與 `importSheet({ sheet, questions })`：遵守 `data-model.md` 的 `Activity.phase` 轉移表，以及 `Activity.sheet`、`Activity.questions` 的驗證規則（research R11）；成功時重設 `Activity.submissions` 為新的空 `Map`，`Activity.groupCount` 保留，並以 `setPhase('READY')` 改變階段（觸發 `onPhaseChange`）
+- [ ] T034 [US3] 在 `src/activity.js` 實作 `start()`、`end()`：遵守 `data-model.md` 的 `Activity.phase` 轉移表與錯誤訊息；成功時以 `setPhase()` 改變階段（觸發 `onPhaseChange`，research R9）
 - [ ] T035 [US3] 在 `src/features/roles.js` 實作 `teacher:start`、`teacher:end`（`requireTeacher` → Activity 方法 → ack → 成功時 `ctx.publishAll()`）
 - [ ] T036 [US3] 在 `public/teacher.js` 實作 `control-section`：目前階段的繁中名稱（data-model.md 第 4 節）、「開始搶答」（僅 READY 啟用）、「結束搶答」（僅 ANSWERING 啟用，送出前 `window.confirm('結束後學生將無法再作答，確定要結束搶答嗎？')`，取消則不送出；FR-019a）；ack 失敗用 `app.showError`
 
@@ -136,7 +136,7 @@ description: "001 角色與活動階段同步的任務清單"
 
 ### Implementation for User Story 4
 
-- [ ] T039 [US4] 在 `public/student.js` 實作自動重新加入：每次 `connect` 時若 `sessionStorage.group` 有值則送 `student:joinGroup`；失敗時清除 `sessionStorage`、`app.state.group = null`、發出 `group-changed`、回到選組畫面（`data-model.md` 前端狀態 `group`；FR-013）
+- [ ] T039 [US4] 在 `public/student.js` 實作自動重新加入：每次 `connect` 時若 `data-model.md` 前端狀態 `sessionStorage['group']` 有值，則送 `socket.emit('student:joinGroup', { group }, ack)`（附 ack callback）；失敗時清除 `sessionStorage`、`app.state.group = null`、發出 `group-changed`、回到選組畫面（`data-model.md` 前端狀態 `group`；FR-013）
 - [ ] T040 [US4] 檢查 `public/teacher.js`、`public/student.js` 的 `phase` 處理：收到內容相同的 `phase` 時不清除輸入框內容與選單選擇（FR-024）；多個老師分頁皆依 `phase` 更新按鈕狀態
 
 **Checkpoint**: 全部 User Story 可獨立驗收。
@@ -147,10 +147,10 @@ description: "001 角色與活動階段同步的任務清單"
 
 - [ ] T041 [P] 建立 `README.md`：功能簡介、需求（Node ≥ 22）、`npm install`／`npm test`／`npm start`、開啟 `http://localhost:3000`；並保留 002（Service Account 設定）、003、004 的章節標題供各自補充（FR-026）
 - [ ] T042 執行 `npm test`，記錄實際指令與完整輸出（憲章原則 4）；失敗則修正後重跑
-- [ ] T043 依 `specs/001-roles-activity-sync/quickstart.md` 手動驗收 US1–US4（`importSheet` 暫以測試或 REPL 觸發），記錄結果
+- [ ] T043 依 `specs/001-roles-activity-sync/quickstart.md` 手動驗收 US1–US4：US1、US2 用 `npm start`，US3、US4 用 quickstart 的「示範啟動」指令；US4 至少開 10 個學生分頁，目測切換在 1 秒內（SC-002、SC-003）；記錄每一步的結果
 - [ ] T044 圖表一致性驗證（憲章原則 1）：逐項比對 `diagrams/001-class.puml` 的方法與欄位、`001-sequence.puml` 的事件與 ack／publishAll 順序、`001-component.puml` 的模組關係與程式碼；不一致時以程式或圖表擇一修正，並執行 `java -jar plantuml.jar -charset UTF-8 "./diagrams/*.puml"` 重轉 PNG
 - [ ] T045 [P] 機敏資料檢查（憲章原則 3）：`git ls-files` 確認沒有 `.env`、`credentials/`；`git grep -n "private_key"` 無結果；確認錯誤訊息與 log 不含 payload 或路徑
-- [ ] T046 更新 `specs/001-roles-activity-sync/plan.md` 的 Source Code 樹，加入 `test/server.test.js`（由本任務清單新增）
+- [ ] T046 告知組員 B（並記錄在 PR 描述中）：spec Clarifications Q2 決定「已結束」時未選組的學生須先選組，因此 004 的 `public/results.js` 須在 `app.state.group !== null` 時才顯示 `results-section`（學生端）並監聽 `group-changed`；詢問 B 是否要把此規則寫入 `docs/interfaces.md` 7.2（需雙方同意後由提出者修改）
 
 ---
 
@@ -224,3 +224,4 @@ description: "001 角色與活動階段同步的任務清單"
 - 每完成一個任務或一組相關任務就 commit
 - 錯誤訊息文字以 data-model.md 為準；測試以 `error.code` 比對，不比對 `message` 全文
 - 避免修改 002–004 主責的檔案（interfaces 2.2）
+- FR-018 後半「只在搶答中接受作答、已結束不接受答案」由 003 的 `Activity.submit` 以 `INVALID_PHASE` 實作；001 只定義階段。003 的 tasks.md 須包含「ENDED 時送出被拒」的測試

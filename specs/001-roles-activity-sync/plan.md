@@ -13,7 +13,7 @@
 技術做法依 `docs/shared-spec/design.md` 與 `docs/interfaces.md`：
 
 - 單一 Node.js process，Express 提供靜態頁面，Socket.IO 負責即時同步。
-- `src/activity.js` 是純邏輯的狀態機，所有狀態只存在記憶體；失敗一律回傳 `{ ok:false, error:{ code, message } }`，且狀態不變。
+- `src/activity.js` 是純邏輯的狀態機（不呼叫 `console`，階段變更 log 由 server 以 `onPhaseChange` 注入，research R9），所有狀態只存在記憶體；失敗一律回傳 `{ ok:false, error:{ code, message } }`，且狀態不變。
 - `src/server.js` 依固定順序載入四個 feature 模組，提供 `publishAll / publishTeacher / publishGroup`。新連線快照與狀態廣播走同一條 `emitState` 路徑，`phase` 永遠最先送出。
 - `src/features/roles.js` 處理 `teacher:*`、`student:joinGroup` 事件；`socket.data.role / group` 只由它寫入。可見範圍在伺服器端過濾，`phase` payload 只含階段、組數與題號。
 - 前端為純 HTML/JS。`teacher.js`、`student.js` 建立唯一連線與 `window.app`；002–004 的檔案與 HTML 容器在本功能先建好空殼。
@@ -105,11 +105,12 @@ public/
 test/
   activity.test.js           001
   roles.test.js              001（以假 socket／ctx 測試事件處理）
+  server.test.js             001（以注入的假模組測試 publish 順序與 audience）
 ```
 
 **Structure Decision**: 採 interfaces 1.1 的單一專案結構。`src/sheets/` 不由 001 建立（002 主責）。
 
-> 與 interfaces 2.2 的差異：多一個 `test/roles.test.js`。該表只列出各功能主要測試檔，001 新增自己主責的測試檔不影響其他人。
+> 與 interfaces 2.2 的差異：多了 `test/roles.test.js`、`test/server.test.js` 兩個測試檔。該表只列出各功能主要測試檔，001 新增自己主責的測試檔不影響其他人。
 
 ## Complexity Tracking
 

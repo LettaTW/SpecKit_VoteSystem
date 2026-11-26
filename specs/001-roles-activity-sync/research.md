@@ -68,8 +68,10 @@ Technical Context 沒有待釐清項目；技術選型已由 `docs/shared-spec/d
 - **Decision**:
   - 每個事件處理器以 `try/catch` 包住，非預期例外回 `INTERNAL_ERROR`，並以 `console.error` 只印出錯誤類型與事件名稱（不印 payload，避免日後 003 的作答內容或其他資料進 log）。
   - `typeof ack !== 'function'` 時直接忽略事件。
-  - 伺服器啟動時印出網址；階段變更時印出 `[activity] READY → ANSWERING` 之類的一行（clarify 時留到 plan 決定的 log 問題）。
-- **Rationale**: 原則 2、原則 3；課堂上老師可從終端機確認狀態。
+  - 伺服器啟動時印出網址。
+  - 階段變更 log：`Activity` 建構子接受可選的 `{ onPhaseChange(from, to) }`，在 `importSheet`、`start`、`end` 成功改變階段時呼叫（含 002 觸發的 NOT_IMPORTED → READY，以及 READY → READY 的重新匯入）。`server.js` 建立 Activity 時傳入 `(from, to) => console.log(\`[activity] ${from} → ${to}\`)`。`activity.js` 本身不呼叫 `console`。
+- **Rationale**: 原則 2、原則 3；課堂上老師可從終端機確認狀態。以 callback 注入可讓 `activity.js` 維持純邏輯，測試不會輸出雜訊，也能一次涵蓋 002 觸發的轉移。`new Activity()` 不帶參數仍然有效，符合 interfaces 第 4 節。
+- **Alternatives considered**: 在 `activity.js` 內直接 `console.log` → 測試輸出雜亂、違反純邏輯；在 `roles.js` 印 → 漏掉 002 的匯入轉移。
 
 ## R10. 錯誤訊息文字
 

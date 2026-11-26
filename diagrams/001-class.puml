@@ -24,7 +24,9 @@ class Activity <<src/activity.js>> {
   +sheet : object | null = null
   +questions : Question[] = []
   +submissions : Map = new Map()
+  -onPhaseChange : (from, to) => void  ' 可選，由 server 注入 log
   ..001 實作..
+  +constructor({ onPhaseChange }?)
   +setGroupCount(count) : Result
   +checkCanImport() : Result
   +importSheet({ sheet, questions }) : Result

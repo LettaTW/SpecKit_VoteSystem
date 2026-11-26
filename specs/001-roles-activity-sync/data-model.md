@@ -12,6 +12,8 @@
 | `questions` | `Array<{ number, answerCell: { row, col } }>` | `[]` | `importSheet` |
 | `submissions` | `Map<number, Array<{ group, answer, receivedAt }>>` | 空 `Map` | `importSheet` 清空；其餘由 003 寫入 |
 
+建構子：`new Activity({ onPhaseChange } = {})`，`onPhaseChange(from, to)` 為可選的階段變更通知，不屬於狀態（research R9）。
+
 `PHASES` = `Object.freeze({ NOT_IMPORTED:'NOT_IMPORTED', READY:'READY', ANSWERING:'ANSWERING', ENDED:'ENDED' })`。
 
 ### 驗證規則

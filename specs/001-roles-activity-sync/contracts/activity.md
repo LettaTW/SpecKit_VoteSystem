@@ -4,7 +4,11 @@
 
 ```js
 const { Activity, PHASES } = require('./activity');
+const activity = new Activity();                                  // interfaces 第 4 節的用法
+const activity2 = new Activity({ onPhaseChange: (from, to) => {} }); // 001 補充：可選的階段變更通知（research R9）
 ```
+
+`onPhaseChange(from, to)` 在 `importSheet`、`start`、`end` 成功後呼叫（`importSheet` 重新匯入時 `from === to === 'READY'`）；失敗時不呼叫。
 
 回傳格式：成功 `{ ok: true, data }`；失敗 `{ ok: false, error: { code, message } }`。可預期錯誤一律回傳、不 throw；失敗時狀態不變。
 
@@ -28,3 +32,4 @@ const { Activity, PHASES } = require('./activity');
 - `end`：ANSWERING → ENDED；NOT_IMPORTED／READY／ENDED → `INVALID_PHASE`。
 - `checkCanImport`：僅 NOT_IMPORTED、READY 成功。
 - `getPhaseSnapshot`：修改回傳值不影響內部狀態。
+- `onPhaseChange`：成功的 `importSheet`／`start`／`end` 各呼叫一次並帶正確 `(from, to)`；失敗時不呼叫；未提供時不報錯。
