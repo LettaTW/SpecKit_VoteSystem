@@ -66,3 +66,57 @@ describe('createHub 推送', () => {
     assert.deepEqual(got, ['s1']);
   });
 });
+
+// ---------------------------------------------------------------------------
+// US4：新連線與分 room 推送（T037）
+// ---------------------------------------------------------------------------
+describe('US4 新連線快照與 room 推送', () => {
+  test('新連線在任何模組 emitState 前已是 guest，且立即收到 phase', () => {
+    const seen = [];
+    const roles = require('../src/features/roles');
+    const observer = { emitState: (socket, audience) => seen.push({ ...audience }) };
+    const { hub } = setup({ modules: [roles, observer] });
+    const socket = fakeSocket('new');
+    socket.on = () => {};
+
+    hub.connect(socket);
+
+    assert.deepEqual(seen, [{ role: 'guest', group: null }]);
+    assert.deepEqual(socket.emitted[0], ['phase', { phase: 'NOT_IMPORTED', groupCount: null, questionNumbers: [] }]);
+  });
+
+  test('connect 先註冊各模組事件，再送出狀態', () => {
+    const order = [];
+    const mod = {
+      registerSocket: () => order.push('register'),
+      emitState: () => order.push('emit'),
+    };
+    const { hub } = setup({ modules: [mod] });
+    hub.connect(fakeSocket('s'));
+    assert.deepEqual(order, ['register', 'emit']);
+  });
+
+  test('publishTeacher 只送 teacher room；publishGroup(n) 只送 group:n room', () => {
+    const got = [];
+    const mod = { emitState: (socket) => got.push(socket.id) };
+    const t = fakeSocket('t', { role: 'teacher', group: null });
+    const g2 = fakeSocket('g2', { role: 'student', group: 2 });
+    const g3 = fakeSocket('g3', { role: 'student', group: 3 });
+    const { hub } = setup({
+      modules: [mod],
+      sockets: [t, g2, g3],
+      rooms: { teacher: [t], 'group:2': [g2], 'group:3': [g3] },
+    });
+
+    hub.ctx.publishTeacher();
+    assert.deepEqual(got, ['t']);
+
+    got.length = 0;
+    hub.ctx.publishGroup(2);
+    assert.deepEqual(got, ['g2']);
+
+    got.length = 0;
+    hub.ctx.publishGroup(9);
+    assert.deepEqual(got, []);
+  });
+});

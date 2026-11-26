@@ -27,6 +27,7 @@ class Activity <<src/activity.js>> {
   -onPhaseChange : (from, to) => void  ' 可選，由 server 注入 log
   ..001 實作..
   +constructor({ onPhaseChange }?)
+  -_setPhase(to)  ' 改變階段並呼叫 onPhaseChange
   +setGroupCount(count) : Result
   +checkCanImport() : Result
   +importSheet({ sheet, questions }) : Result
@@ -55,6 +56,9 @@ class PhaseSnapshot <<複本>> {
 class Server <<src/server.js>> {
   -activity : Activity
   -modules : FeatureModule[]
+  +createServer({ modules }?) : { app, httpServer, io, activity, ctx }
+  +createHub({ activity, modules, listAll, listRoom }) : { ctx, connect, registerRoutes }
+  ..ctx..
   +publishAll()
   +publishTeacher()
   +publishGroup(group)
@@ -76,7 +80,10 @@ class RolesModule <<src/features/roles.js>> {
   teacher:end
   student:joinGroup
   ..
-  -evictIfOutOfRange(socket, activity)  ' 於 emitState 中執行
+  -handle(socket, event, fn)  ' ack 檢查、INVALID_INPUT、INTERNAL_ERROR
+  -requireTeacher(socket) : Result | null
+  -leaveGroup(socket)
+  -evictIfOutOfRange(socket, snapshot)  ' 於 emitState 中執行
 }
 
 class Ctx <<ctx>> {

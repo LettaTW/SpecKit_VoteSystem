@@ -91,12 +91,19 @@ end
 
 == 老師結束搶答 ==
 T -> TUI : 按「結束搶答」
+TUI -> T : confirm「結束後學生將無法再作答…」
+alt 取消
+  T --> TUI : 取消
+  TUI -> TUI : 不送出，階段不變
+else 確定
+T --> TUI : 確定
 TUI -> Srv : teacher:end {} + ack
 R -> A : end()
 A --> R : {ok:true}  phase = ENDED
 R -> Srv : publishAll()
 Srv -> SUI : phase（之後 004 送 results）
 SUI -> S : 停止作答，顯示已結束
+end
 
 == 重新整理 / 重新連線 ==
 S -> SUI : 重新整理

@@ -354,3 +354,27 @@ describe('US3 teacher:start / teacher:end', () => {
     assert.equal(activity.getPhaseSnapshot().phase, 'NOT_IMPORTED');
   });
 });
+
+// ---------------------------------------------------------------------------
+// US4：phase 推送內容（T038）
+// ---------------------------------------------------------------------------
+describe('US4 phase payload 可見範圍', () => {
+  test('phase 只含 phase、groupCount、questionNumbers，不含 sheet、座標或作答', () => {
+    const { activity, ctx } = setup();
+    activity.setGroupCount(2);
+    activity.importSheet({
+      sheet: { spreadsheetId: 'secret-id', sheetId: 0, sheetTitle: 'S' },
+      questions: [{ number: 1, answerCell: { row: 4, col: 6 } }],
+    });
+    activity.submissions.set(1, [{ group: 1, answer: '答案', receivedAt: 1 }]);
+    const student = connect(roles, ctx);
+    student.trigger('student:joinGroup', { group: 2 });
+
+    const payload = student.last('phase');
+    assert.deepEqual(Object.keys(payload).sort(), ['groupCount', 'phase', 'questionNumbers']);
+    const text = JSON.stringify(payload);
+    assert.ok(!text.includes('secret-id'));
+    assert.ok(!text.includes('答案'));
+    assert.ok(!text.includes('answerCell'));
+  });
+});

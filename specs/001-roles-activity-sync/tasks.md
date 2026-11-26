@@ -131,13 +131,13 @@ description: "001 角色與活動階段同步的任務清單"
 
 ### Tests for User Story 4
 
-- [ ] T037 [P] [US4] 在 `test/server.test.js` 撰寫測試：新連線（假 socket 經 `connection` 流程）在任何模組 `emitState` 之前已設定 `socket.data = { role:'guest', group:null }`，且立即收到 `phase`；`publishTeacher()` 只走訪 `teacher` room、`publishGroup(n)` 只走訪 `group:<n>` room
-- [ ] T038 [P] [US4] 在 `test/roles.test.js` 撰寫測試：`phase` payload 只含 `phase`、`groupCount`、`questionNumbers` 三個鍵（不含 `sheet`、`answerCell`、作答資料；FR-021）
+- [X] T037 [P] [US4] 在 `test/server.test.js` 撰寫測試：新連線（假 socket 經 `connection` 流程）在任何模組 `emitState` 之前已設定 `socket.data = { role:'guest', group:null }`，且立即收到 `phase`；`publishTeacher()` 只走訪 `teacher` room、`publishGroup(n)` 只走訪 `group:<n>` room
+- [X] T038 [P] [US4] 在 `test/roles.test.js` 撰寫測試：`phase` payload 只含 `phase`、`groupCount`、`questionNumbers` 三個鍵（不含 `sheet`、`answerCell`、作答資料；FR-021）
 
 ### Implementation for User Story 4
 
-- [ ] T039 [US4] 在 `public/student.js` 實作自動重新加入：每次 `connect` 時若 `data-model.md` 前端狀態 `sessionStorage['group']` 有值，則送 `socket.emit('student:joinGroup', { group }, ack)`（附 ack callback）；失敗時清除 `sessionStorage`、`app.state.group = null`、發出 `group-changed`、回到選組畫面（`data-model.md` 前端狀態 `group`；FR-013）
-- [ ] T040 [US4] 檢查 `public/teacher.js`、`public/student.js` 的 `phase` 處理：收到內容相同的 `phase` 時不清除輸入框內容與選單選擇（FR-024）；多個老師分頁皆依 `phase` 更新按鈕狀態
+- [X] T039 [US4] 在 `public/student.js` 實作自動重新加入：每次 `connect` 時若 `data-model.md` 前端狀態 `sessionStorage['group']` 有值，則送 `socket.emit('student:joinGroup', { group }, ack)`（附 ack callback）；失敗時清除 `sessionStorage`、`app.state.group = null`、發出 `group-changed`、回到選組畫面（`data-model.md` 前端狀態 `group`；FR-013）
+- [X] T040 [US4] 檢查 `public/teacher.js`、`public/student.js` 的 `phase` 處理：收到內容相同的 `phase` 時不清除輸入框內容與選單選擇（FR-024）；多個老師分頁皆依 `phase` 更新按鈕狀態
 
 **Checkpoint**: 全部 User Story 可獨立驗收。
 
@@ -145,11 +145,11 @@ description: "001 角色與活動階段同步的任務清單"
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T041 [P] 建立 `README.md`：功能簡介、需求（Node ≥ 22）、`npm install`／`npm test`／`npm start`、開啟 `http://localhost:3000`；並保留 002（Service Account 設定）、003、004 的章節標題供各自補充（FR-026）
-- [ ] T042 執行 `npm test`，記錄實際指令與完整輸出（憲章原則 4）；失敗則修正後重跑
+- [X] T041 [P] 建立 `README.md`：功能簡介、需求（Node ≥ 22）、`npm install`／`npm test`／`npm start`、開啟 `http://localhost:3000`；並保留 002（Service Account 設定）、003、004 的章節標題供各自補充（FR-026）
+- [X] T042 執行 `npm test`，記錄實際指令與完整輸出（憲章原則 4）；失敗則修正後重跑
 - [ ] T043 依 `specs/001-roles-activity-sync/quickstart.md` 手動驗收 US1–US4：US1、US2 用 `npm start`，US3、US4 用 quickstart 的「示範啟動」指令；US4 至少開 10 個學生分頁，目測切換在 1 秒內（SC-002、SC-003）；記錄每一步的結果
-- [ ] T044 圖表一致性驗證（憲章原則 1）：逐項比對 `diagrams/001-class.puml` 的方法與欄位、`001-sequence.puml` 的事件與 ack／publishAll 順序、`001-component.puml` 的模組關係與程式碼；不一致時以程式或圖表擇一修正，並執行 `java -jar plantuml.jar -charset UTF-8 "./diagrams/*.puml"` 重轉 PNG
-- [ ] T045 [P] 機敏資料檢查（憲章原則 3）：`git ls-files` 確認沒有 `.env`、`credentials/`；`git grep -n "private_key"` 無結果；確認錯誤訊息與 log 不含 payload 或路徑
+- [X] T044 圖表一致性驗證（憲章原則 1）：逐項比對 `diagrams/001-class.puml` 的方法與欄位、`001-sequence.puml` 的事件與 ack／publishAll 順序、`001-component.puml` 的模組關係與程式碼；不一致時以程式或圖表擇一修正，並執行 `java -jar plantuml.jar -charset UTF-8 "./diagrams/*.puml"` 重轉 PNG
+- [X] T045 [P] 機敏資料檢查（憲章原則 3）：`git ls-files` 確認沒有 `.env`、`credentials/`；`git grep -n "private_key"` 無結果；確認錯誤訊息與 log 不含 payload 或路徑
 - [ ] T046 告知組員 B（並記錄在 PR 描述中）：spec Clarifications Q2 決定「已結束」時未選組的學生須先選組，因此 004 的 `public/results.js` 須在 `app.state.group !== null` 時才顯示 `results-section`（學生端）並監聽 `group-changed`；詢問 B 是否要把此規則寫入 `docs/interfaces.md` 7.2（需雙方同意後由提出者修改）
 
 ---
