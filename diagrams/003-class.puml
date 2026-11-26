@@ -17,6 +17,7 @@ class Activity <<src/activity.js>> {
   +getGroupState(group) : GroupState
   +getResults() : QuestionResult[] | null
   +getExportData() : ExportData | null
+  -_winnerOf(number) : Submission | null  ' submissions.get(number)[0]
 }
 
 class Question {
@@ -56,7 +57,7 @@ class BuzzModule <<src/features/buzz.js>> {
   student:submit { questionNumber, answer } + ack
   ..推送..
   teacher:state → audience.role == 'teacher'
-  group:state → audience.role == 'student' 且 group ≠ null
+  group:state → audience.role == 'student' 且 Number.isInteger(group)
   ..
   -handle(socket, event, fn)  ' ack 檢查、INVALID_INPUT、INTERNAL_ERROR
 }
