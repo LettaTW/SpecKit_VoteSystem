@@ -74,7 +74,7 @@ class RolesModule <<src/features/roles.js>> {
   teacher:end
   student:joinGroup
   ..
-  -evictOutOfRange(ctx)
+  -evictIfOutOfRange(socket, activity)  ' 於 emitState 中執行
 }
 
 class Ctx <<ctx>> {

@@ -37,9 +37,13 @@ R -> R : 檢查 role == teacher（否則 NOT_TEACHER）
 R -> A : setGroupCount(6)
 alt 階段 NOT_IMPORTED / READY 且為正整數
   A --> R : {ok:true, data:{groupCount:6}}
-  R -> R : 組別超出範圍的學生：清除 group、離開 room
   R --> TUI : ack {ok:true}
   R -> Srv : publishAll()
+  loop 每個連線（同步走訪）
+    Srv -> R : emitState(socket, audience)
+    R -> R : evictIfOutOfRange：學生組別 > groupCount\n則清除 group、離開 room
+    R -> A : getPhaseSnapshot()
+  end
   Srv -> TUI : phase
   Srv -> SUI : phase
   SUI -> S : 選單 第1組..第6組
