@@ -1,0 +1,80 @@
+@startuml 003-sequence
+title 003 作答送出與勝者判定 — 時序圖
+
+skinparam shadowing false
+autonumber
+
+actor "第 3 組學生 A" as S3
+participant "student-buzz.js\n（第 3 組 A）" as B3
+participant "student-buzz.js\n（第 3 組 B）" as B3b
+participant "student-buzz.js\n（第 5 組）" as B5
+participant "server.js" as Srv
+participant "features/buzz.js" as Buzz
+participant "Activity" as A
+participant "teacher-monitor.js" as Mon
+
+== 搶答開始（001 publishAll） ==
+Srv -> Buzz : emitState(socket, audience)
+Buzz -> A : getGroupState(3)
+Buzz --> B3 : group:state { group:3, submissions:[] }
+Buzz --> B3b : group:state（同上）
+Buzz -> A : getTeacherState()
+Buzz --> Mon : teacher:state { questions:[{number:1, submissions:[]}…] }
+
+== 第 3 組最先送出第 1 題 ==
+S3 -> B3 : 第 1 題輸入「 CPU 」按 Enter（或按送出）
+B3 -> B3 : 非輸入法組字中 → 不跳確認\n停用該題輸入框與按鈕
+B3 -> Srv : student:submit { questionNumber:1, answer:" CPU " } + ack
+Srv -> Buzz : （組別取自 socket.data.group = 3）
+Buzz -> A : submit({ group:3, questionNumber:1, answer:" CPU " })
+note right of A
+  同步執行（不 await）：
+  檢查 → push { group:3, answer:"CPU", receivedAt }
+end note
+A --> Buzz : { ok:true, data:{ questionNumber:1, answer:"CPU" } }
+Buzz --> B3 : ack { ok:true, data:{…} }
+Buzz -> Srv : ctx.publishTeacher()
+Srv -> Buzz : emitState(teacher)
+Buzz --> Mon : teacher:state（第 1 題：第 3 組 勝出）
+Buzz -> Srv : ctx.publishGroup(3)
+Srv -> Buzz : emitState(第 3 組各連線)
+Buzz --> B3 : group:state { submissions:[{1,"CPU"}] }
+Buzz --> B3b : group:state（同組 B 同步顯示已送出）
+note over B5 : 第 5 組不會收到任何推送
+
+== 第 5 組後到送出第 1 題 ==
+B5 -> Srv : student:submit { questionNumber:1, answer:"GPU" } + ack
+Buzz -> A : submit({ group:5, … })
+A --> Buzz : { ok:true, data:{ questionNumber:1, answer:"GPU" } }
+Buzz --> B5 : ack（格式與勝出時完全相同）
+Buzz -> Srv : publishTeacher() + publishGroup(5)
+Buzz --> Mon : teacher:state
+Mon -> Mon : 第 1 題醒目「第 3 組 勝出」\n＋收合「另有 1 組作答」（展開狀態保留）
+Buzz --> B5 : group:state { submissions:[{1,"GPU"}] }
+
+== 拒絕的情況 ==
+B3b -> Srv : student:submit { questionNumber:1, answer:"RAM" }
+Buzz -> A : submit({ group:3, … })
+A --> Buzz : { ok:false, error:{ ALREADY_SUBMITTED } }
+Buzz --> B3b : ack { ok:false, error }（不推送）
+alt 空白答案 / 題號不存在 / 未選組 / 非搶答中
+  A --> Buzz : EMPTY_ANSWER / UNKNOWN_QUESTION / INVALID_GROUP / INVALID_PHASE
+  Buzz --> B3 : ack { ok:false, error }，狀態不變
+end
+
+== 重新整理 / 晚加入 ==
+B3b -> Srv : （重連後 001 自動 student:joinGroup 3）
+Srv -> Buzz : emitState（ctx.emitTo）
+Buzz --> B3b : group:state（本組已送出的答案）
+
+== 搶答結束（001 end → publishAll） ==
+Srv -> Buzz : emitState
+Buzz --> Mon : teacher:state（保留所有作答與順序）
+Buzz --> B3 : group:state
+B3 -> B3 : phase = ENDED → 隱藏 answer-section
+note over A
+  004 呼叫：
+  getResults() → [{number:1, winner:{group:3, answer:"CPU"}}, {number:2, winner:null}…]
+  getExportData() → { sheet, cells:[{ answerCell, answer:"CPU" }] }
+end note
+@enduml

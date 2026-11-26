@@ -1,0 +1,56 @@
+@startuml 003-component
+!pragma layout smetana
+title 003 作答送出與勝者判定 — 組件圖
+
+skinparam componentStyle rectangle
+skinparam shadowing false
+
+actor "老師" as Teacher
+actor "學生" as Student
+
+package "瀏覽器（純 HTML/JS）" {
+  [teacher.js（001）\nwindow.app、phase] as TeacherBase #EEEEEE
+  [student.js（001）\nwindow.app、group-changed] as StudentBase #EEEEEE
+  [teacher-monitor.js（003）\nmonitor-section\n每題作答列表、勝出標示] as Monitor
+  [student-buzz.js（003）\nanswer-section\n題號、輸入框、送出、本組答案] as Buzz
+  [buzz.css（003）] as Css
+  [results.js（004）] as ResultsUI #EEEEEE
+}
+
+node "Node.js 伺服器" {
+  [server.js（001）\nctx.publishTeacher / publishGroup] as Server #EEEEEE
+  [features/roles.js（001）\nphase、socket.data.group] as Roles #EEEEEE
+  [features/buzz.js（003）\nstudent:submit\nemitState → teacher:state / group:state] as BuzzMod
+  [activity.js\n001：階段、組數、題目\n003：submit、getTeacherState、\ngetGroupState、getResults、getExportData] as Activity
+  [features/export.js（004）] as Exp #EEEEEE
+}
+
+Teacher --> Monitor
+Student --> Buzz
+Monitor ..> TeacherBase : app.socket\napp.state.phase
+Buzz ..> StudentBase : app.socket\napp.state.phase / group\n'group-changed'
+Css ..> Buzz
+Css ..> Monitor
+
+Buzz --> BuzzMod : student:submit + ack
+BuzzMod --> Buzz : group:state（只送 group:<n>）
+BuzzMod --> Monitor : teacher:state（只送 teacher）
+
+Server --> Roles : 1. emitState（phase 最先）
+Server --> BuzzMod : 3. emitState
+BuzzMod --> Activity : submit / getTeacherState / getGroupState
+BuzzMod ..> Server : 送出成功：publishTeacher()\n+ publishGroup(該組)\n（不得 publishAll）
+Exp ..> Activity : getResults / getExportData
+ResultsUI ..> Exp : results 事件（004）
+
+note right of Activity
+  submit 的檢查與寫入為同步程式碼
+  （中間不得 await），勝者 = submissions[q][0]
+end note
+
+note bottom of BuzzMod
+  可見範圍由伺服器過濾：
+  學生只收到自己組的 group:state，
+  送出回應不透露是否勝出
+end note
+@enduml

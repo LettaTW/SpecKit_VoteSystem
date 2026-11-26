@@ -1,0 +1,136 @@
+/* 003 作答區與監看區樣式（只使用 #answer-section、#monitor-section 底下的選擇器） */
+
+/* ---------- 學生端作答區 ---------- */
+
+#answer-section .buzz-list {
+  display: grid;
+  gap: 8px;
+}
+
+#answer-section .buzz-row {
+  display: grid;
+  grid-template-columns: 5.5em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+#answer-section .buzz-row:last-child {
+  border-bottom: none;
+}
+
+#answer-section .buzz-number {
+  font-weight: 600;
+}
+
+#answer-section .buzz-row input {
+  width: 100%;
+}
+
+#answer-section .buzz-status {
+  grid-column: 2 / -1;
+  color: var(--muted);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+#answer-section .buzz-status:empty {
+  display: none;
+}
+
+#answer-section .buzz-row.is-submitted .buzz-status {
+  grid-column: 2 / -1;
+  color: var(--text);
+  font-size: 1rem;
+}
+
+#answer-section .buzz-row.is-submitted .buzz-status::before {
+  content: "✓ ";
+  color: #2e7d32;
+}
+
+/* ---------- 老師端監看區 ---------- */
+
+#monitor-section .monitor-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+#monitor-section .monitor-question {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+  min-width: 0;
+}
+
+#monitor-section .monitor-number {
+  font-size: 1rem;
+  margin: 0 0 8px;
+}
+
+#monitor-section .monitor-empty {
+  margin: 0;
+  color: var(--muted);
+}
+
+#monitor-section .monitor-winner-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.1rem;
+}
+
+#monitor-section .monitor-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fff4d6;
+  color: #8a5a00;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+#monitor-section .monitor-answer {
+  margin-top: 4px;
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--primary);
+  overflow-wrap: anywhere;
+}
+
+#monitor-section .monitor-late {
+  margin-top: 8px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+#monitor-section .monitor-late summary {
+  cursor: pointer;
+}
+
+#monitor-section .monitor-late ol {
+  list-style: none;
+  margin: 6px 0 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--border);
+}
+
+#monitor-section .monitor-late li {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  #answer-section .buzz-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  #answer-section .buzz-number {
+    grid-column: 1 / -1;
+  }
+
+  #answer-section .buzz-status,
+  #answer-section .buzz-row.is-submitted .buzz-status {
+    grid-column: 1 / -1;
+  }
+}

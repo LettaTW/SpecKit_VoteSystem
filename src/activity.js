@@ -27,6 +27,12 @@ const MESSAGES = Object.freeze({
   END_ALREADY: '搶答已經結束。',
   IMPORT_LOCKED: '搶答已經開始或已結束，不能再匯入題目。',
   INVALID_IMPORT: '匯入的題目資料格式不正確，請重新匯入。',
+  // 003（specs/003-buzz-answering/data-model.md「錯誤訊息」）
+  SUBMIT_NOT_ANSWERING: '目前不在搶答中，無法送出答案。',
+  INVALID_GROUP: '請先選擇組別再作答。',
+  UNKNOWN_QUESTION: '找不到這一題，請重新整理頁面後再試一次。',
+  EMPTY_ANSWER: '答案不能為空，請輸入內容後再送出。',
+  ALREADY_SUBMITTED: '本組已經送出這一題，送出後不能修改。',
 });
 
 function ok(data = {}) {
@@ -145,6 +151,96 @@ class Activity {
     if (this.phase !== PHASES.ANSWERING) return fail('INVALID_PHASE', MESSAGES.END_NOT_STARTED);
     this._setPhase(PHASES.ENDED);
     return ok({});
+  }
+
+  // -------------------------------------------------------------------------
+  // 003：作答送出與勝者判定
+  // -------------------------------------------------------------------------
+
+  /**
+   * 送出答案（specs/003-buzz-answering/data-model.md 第 2 節）。
+   * 檢查順序：INVALID_PHASE → INVALID_GROUP → UNKNOWN_QUESTION → EMPTY_ANSWER → ALREADY_SUBMITTED。
+   * 檢查與寫入為同步程式碼，中間不得 await；勝者 = submissions.get(q)[0]（research R1）。
+   * 回傳不透露是否勝出（FR-006）。
+   */
+  submit({ group, questionNumber, answer } = {}) {
+    if (this.phase !== PHASES.ANSWERING) {
+      return fail('INVALID_PHASE', MESSAGES.SUBMIT_NOT_ANSWERING);
+    }
+    if (!Number.isInteger(group) || group < 1 || group > this.groupCount) {
+      return fail('INVALID_GROUP', MESSAGES.INVALID_GROUP);
+    }
+    if (!this.questions.some((q) => q.number === questionNumber)) {
+      return fail('UNKNOWN_QUESTION', MESSAGES.UNKNOWN_QUESTION);
+    }
+    const trimmed = typeof answer === 'string' ? answer.trim() : '';
+    if (trimmed === '') {
+      return fail('EMPTY_ANSWER', MESSAGES.EMPTY_ANSWER);
+    }
+    const list = this.submissions.get(questionNumber) || [];
+    if (list.some((s) => s.group === group)) {
+      return fail('ALREADY_SUBMITTED', MESSAGES.ALREADY_SUBMITTED);
+    }
+    list.push({ group, answer: trimmed, receivedAt: Date.now() });
+    this.submissions.set(questionNumber, list);
+    return ok({ questionNumber, answer: trimmed });
+  }
+
+  /** 某組已送出的題號與答案，依題目順序（複本，不含其他組與時間） */
+  getGroupState(group) {
+    const submissions = [];
+    for (const q of this.questions) {
+      const mine = (this.submissions.get(q.number) || []).find((s) => s.group === group);
+      if (mine) submissions.push({ questionNumber: q.number, answer: mine.answer });
+    }
+    return { group, submissions };
+  }
+
+  /** 老師監看用：所有題目與各題依接收順序的作答（複本；index 0 為勝者） */
+  getTeacherState() {
+    return {
+      questions: this.questions.map((q) => ({
+        number: q.number,
+        submissions: (this.submissions.get(q.number) || []).map((s) => ({
+          group: s.group,
+          answer: s.answer,
+          receivedAt: s.receivedAt,
+        })),
+      })),
+    };
+  }
+
+  /** 某題的勝者（第一筆作答），沒有作答時為 null */
+  _winnerOf(number) {
+    const list = this.submissions.get(number);
+    return list && list.length ? list[0] : null;
+  }
+
+  /**
+   * 搶答結果（供 004）：只在已結束時提供，依題目順序；無人作答 winner 為 null。
+   * 其他階段回傳 null（interfaces 4.3）。
+   */
+  getResults() {
+    if (this.phase !== PHASES.ENDED) return null;
+    return this.questions.map((q) => {
+      const w = this._winnerOf(q.number);
+      return { number: q.number, winner: w ? { group: w.group, answer: w.answer } : null };
+    });
+  }
+
+  /**
+   * 匯出資料（供 004）：只在已結束時提供；cells 只含有勝者的題目，依題目順序。
+   * 其他階段回傳 null（interfaces 4.3）。
+   */
+  getExportData() {
+    if (this.phase !== PHASES.ENDED) return null;
+    const cells = [];
+    for (const q of this.questions) {
+      const w = this._winnerOf(q.number);
+      if (w) cells.push({ answerCell: { row: q.answerCell.row, col: q.answerCell.col }, answer: w.answer });
+    }
+    const { spreadsheetId, sheetId, sheetTitle } = this.sheet;
+    return { sheet: { spreadsheetId, sheetId, sheetTitle }, cells };
   }
 
   /** 推送給所有連線的公開狀態（複本） */
