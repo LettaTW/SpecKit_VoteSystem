@@ -322,3 +322,188 @@ describe('US1 student:submit', () => {
     assert.deepEqual(s.events('group:state'), [{ group: 2, submissions: [{ questionNumber: 1, answer: 'CPU' }] }]);
   });
 });
+
+// ---------------------------------------------------------------------------
+// US2：勝者判定（T015）
+// ---------------------------------------------------------------------------
+describe('US2 勝者判定', () => {
+  test('先送出者勝出；後到者被接受並排在後面', () => {
+    const activity = answeringActivity();
+    activity.submit({ group: 3, questionNumber: 1, answer: 'CPU' });
+    const late = activity.submit({ group: 1, questionNumber: 1, answer: 'GPU' });
+    assert.equal(late.ok, true);
+    const list = activity.submissions.get(1);
+    assert.deepEqual(list.map((s) => s.group), [3, 1]);
+    assert.equal(list[0].answer, 'CPU');
+  });
+
+  test('各題獨立判定', () => {
+    const activity = answeringActivity();
+    activity.submit({ group: 3, questionNumber: 1, answer: 'A' });
+    activity.submit({ group: 1, questionNumber: 2, answer: 'B' });
+    activity.submit({ group: 1, questionNumber: 1, answer: 'C' });
+    activity.submit({ group: 3, questionNumber: 2, answer: 'D' });
+    assert.equal(activity.submissions.get(1)[0].group, 3);
+    assert.equal(activity.submissions.get(2)[0].group, 1);
+  });
+
+  test('勝者不會被之後的送出取代', () => {
+    const activity = answeringActivity();
+    activity.submit({ group: 5, questionNumber: 4, answer: 'first' });
+    for (const g of [1, 2, 3, 4, 6]) activity.submit({ group: g, questionNumber: 4, answer: `g${g}` });
+    const list = activity.submissions.get(4);
+    assert.equal(list.length, 6);
+    assert.deepEqual(list[0], { ...list[0], group: 5, answer: 'first' });
+  });
+
+  test('30 組依序送同一題：恰一個勝者且為第一筆，每組各一筆', () => {
+    const activity = answeringActivity({ groupCount: 30 });
+    const order = Array.from({ length: 30 }, (_, i) => ((i * 7) % 30) + 1); // 打亂的送出順序
+    for (const g of order) {
+      assert.equal(activity.submit({ group: g, questionNumber: 1, answer: `第${g}組` }).ok, true);
+      assert.equal(activity.submit({ group: g, questionNumber: 1, answer: 'again' }).error.code, 'ALREADY_SUBMITTED');
+    }
+    const list = activity.submissions.get(1);
+    assert.equal(list.length, 30);
+    assert.deepEqual(list.map((s) => s.group), order);
+    assert.equal(new Set(list.map((s) => s.group)).size, 30);
+    assert.equal(list[0].group, order[0]);
+  });
+
+  test('勝出與後到的回傳結構完全相同（不透露勝負）', () => {
+    const activity = answeringActivity();
+    const win = activity.submit({ group: 3, questionNumber: 1, answer: 'X' });
+    const late = activity.submit({ group: 5, questionNumber: 1, answer: 'X' });
+    assert.deepEqual(win, late);
+    assert.deepEqual(Object.keys(win.data).sort(), ['answer', 'questionNumber']);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// US2：getResults / getExportData（T016）
+// ---------------------------------------------------------------------------
+describe('US2 getResults / getExportData', () => {
+  test('未結束時回傳 null', () => {
+    const notImported = new Activity();
+    const ready = new Activity();
+    ready.setGroupCount(2);
+    ready.importSheet({ sheet: SHEET, questions: questionsOf(SIX) });
+    const answering = answeringActivity();
+    answering.submit({ group: 1, questionNumber: 1, answer: 'A' });
+    for (const activity of [notImported, ready, answering]) {
+      assert.equal(activity.getResults(), null, activity.phase);
+      assert.equal(activity.getExportData(), null, activity.phase);
+    }
+  });
+
+  function endedActivity() {
+    const activity = answeringActivity({ questions: [1, 2, 3, 4] });
+    activity.submit({ group: 3, questionNumber: 1, answer: 'CPU' });
+    activity.submit({ group: 1, questionNumber: 1, answer: 'GPU' });
+    activity.submit({ group: 1, questionNumber: 2, answer: '0' });
+    activity.submit({ group: 2, questionNumber: 4, answer: 'IP' });
+    activity.end();
+    return activity;
+  }
+
+  test('getResults：依題目順序，勝者為第一筆，無人作答為 null', () => {
+    assert.deepEqual(endedActivity().getResults(), [
+      { number: 1, winner: { group: 3, answer: 'CPU' } },
+      { number: 2, winner: { group: 1, answer: '0' } },
+      { number: 3, winner: null },
+      { number: 4, winner: { group: 2, answer: 'IP' } },
+    ]);
+  });
+
+  test('getExportData：只含有勝者的題目與其作答格，不含後到答案', () => {
+    assert.deepEqual(endedActivity().getExportData(), {
+      sheet: { spreadsheetId: 'sheet-id', sheetId: 0, sheetTitle: '學習單' },
+      cells: [
+        { answerCell: { row: 4, col: 6 }, answer: 'CPU' },
+        { answerCell: { row: 6, col: 6 }, answer: '0' },
+        { answerCell: { row: 10, col: 6 }, answer: 'IP' },
+      ],
+    });
+  });
+
+  test('沒有任何作答時：結果全為 null，匯出 cells 為空', () => {
+    const activity = answeringActivity({ questions: [1, 2] });
+    activity.end();
+    assert.deepEqual(activity.getResults(), [{ number: 1, winner: null }, { number: 2, winner: null }]);
+    assert.deepEqual(activity.getExportData().cells, []);
+  });
+
+  test('修改回傳值不影響內部狀態', () => {
+    const activity = endedActivity();
+    const results = activity.getResults();
+    results[0].winner.answer = 'hacked';
+    const exp = activity.getExportData();
+    exp.sheet.sheetTitle = 'hacked';
+    exp.cells[0].answerCell.row = 999;
+    exp.cells[0].answer = 'hacked';
+    assert.equal(activity.getResults()[0].winner.answer, 'CPU');
+    assert.equal(activity.getExportData().sheet.sheetTitle, '學習單');
+    assert.deepEqual(activity.getExportData().cells[0], { answerCell: { row: 4, col: 6 }, answer: 'CPU' });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// US3：可見範圍（T018）
+// ---------------------------------------------------------------------------
+describe('US3 結束前學生看不到其他組', () => {
+  test('第 3 組搶下第 1 題後，第 2 組收到的資料不含第 3 組任何資訊', () => {
+    const { activity, ctx } = setup();
+    const s3 = studentSocket(ctx, 3);
+    s3.trigger('student:submit', { questionNumber: 1, answer: '第三組的秘密答案' });
+
+    const s2 = new FakeSocket('s2', { role: 'student', group: 2 });
+    buzz.registerSocket(s2, ctx);
+    buzz.emitState(s2, { role: 'student', group: 2 }, ctx);
+    const ack = s2.trigger('student:submit', { questionNumber: 1, answer: 'B' });
+    buzz.emitState(s2, { role: 'student', group: 2 }, ctx);
+
+    const everything = JSON.stringify({ emitted: s2.emitted, ack });
+    assert.ok(!everything.includes('第三組的秘密答案'));
+    assert.ok(!/"group":3/.test(everything));
+    assert.deepEqual(s2.events('group:state').at(-1), { group: 2, submissions: [{ questionNumber: 1, answer: 'B' }] });
+    assert.equal(s2.events('teacher:state').length, 0);
+    assert.equal(activity.submissions.get(1)[0].group, 3);
+  });
+
+  test('第 2 組送出已被搶走的題目，ack 與無人送過時完全相同', () => {
+    const { ctx: c1 } = setup();
+    const first = studentSocket(c1, 2).trigger('student:submit', { questionNumber: 1, answer: 'B' });
+
+    const { ctx: c2 } = setup();
+    studentSocket(c2, 3).trigger('student:submit', { questionNumber: 1, answer: 'A' });
+    const late = studentSocket(c2, 2).trigger('student:submit', { questionNumber: 1, answer: 'B' });
+
+    assert.deepEqual(late, first);
+  });
+
+  test('guest 與未選組學生收不到任何作答資料', () => {
+    const { activity, ctx } = setup();
+    activity.submit({ group: 1, questionNumber: 1, answer: 'A' });
+    for (const audience of [{ role: 'guest', group: null }, { role: 'student', group: null }]) {
+      const s = new FakeSocket('x', audience);
+      buzz.emitState(s, audience, ctx);
+      assert.deepEqual(s.emitted, [], audience.role);
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// US3：推送對象（T019）
+// ---------------------------------------------------------------------------
+describe('US3 推送對象', () => {
+  test('多組送出：每次只推送給老師與送出者的組別，從不 publishAll', () => {
+    const { ctx } = setup();
+    for (const g of [3, 5, 1]) studentSocket(ctx, g).trigger('student:submit', { questionNumber: 1, answer: `g${g}` });
+    assert.deepEqual(ctx.calls, [
+      ['publishTeacher'], ['publishGroup', 3],
+      ['publishTeacher'], ['publishGroup', 5],
+      ['publishTeacher'], ['publishGroup', 1],
+    ]);
+    assert.ok(!ctx.calls.some(([name]) => name === 'publishAll'));
+  });
+});

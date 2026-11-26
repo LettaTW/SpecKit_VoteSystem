@@ -196,6 +196,39 @@ class Activity {
     return { group, submissions };
   }
 
+  /** 某題的勝者（第一筆作答），沒有作答時為 null */
+  _winnerOf(number) {
+    const list = this.submissions.get(number);
+    return list && list.length ? list[0] : null;
+  }
+
+  /**
+   * 搶答結果（供 004）：只在已結束時提供，依題目順序；無人作答 winner 為 null。
+   * 其他階段回傳 null（interfaces 4.3）。
+   */
+  getResults() {
+    if (this.phase !== PHASES.ENDED) return null;
+    return this.questions.map((q) => {
+      const w = this._winnerOf(q.number);
+      return { number: q.number, winner: w ? { group: w.group, answer: w.answer } : null };
+    });
+  }
+
+  /**
+   * 匯出資料（供 004）：只在已結束時提供；cells 只含有勝者的題目，依題目順序。
+   * 其他階段回傳 null（interfaces 4.3）。
+   */
+  getExportData() {
+    if (this.phase !== PHASES.ENDED) return null;
+    const cells = [];
+    for (const q of this.questions) {
+      const w = this._winnerOf(q.number);
+      if (w) cells.push({ answerCell: { row: q.answerCell.row, col: q.answerCell.col }, answer: w.answer });
+    }
+    const { spreadsheetId, sheetId, sheetTitle } = this.sheet;
+    return { sheet: { spreadsheetId, sheetId, sheetTitle }, cells };
+  }
+
   /** 推送給所有連線的公開狀態（複本） */
   getPhaseSnapshot() {
     return {

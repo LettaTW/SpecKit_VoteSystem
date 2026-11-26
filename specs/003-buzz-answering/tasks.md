@@ -77,12 +77,12 @@ description: "003 作答送出與勝者判定的任務清單"
 
 ### Tests for User Story 2
 
-- [ ] T015 [US2] 在 `test/buzz.test.js` 撰寫勝者判定測試：先送者為 `submissions.get(q)[0]`；後到者被接受並 append 在後；各題獨立；勝者在後續送出後不變；30 組依序送同一題時恰一個勝者且為第一筆、每組各一筆；勝出與後到的 `submit` 回傳結構與鍵完全相同（只差答案內容）
-- [ ] T016 [US2] 在 `test/buzz.test.js` 撰寫 `getResults`／`getExportData` 測試：未匯入、準備中、搶答中皆回傳 `null`；已結束時 `getResults` 依題目順序、無人作答為 `winner: null`、勝者為第一筆；`getExportData` 含 sheet 複本、`cells` 只含有勝者的題目且依題目順序、`answer` 為勝者答案、不含後到答案；修改回傳值不影響內部狀態
+- [X] T015 [US2] 在 `test/buzz.test.js` 撰寫勝者判定測試：先送者為 `submissions.get(q)[0]`；後到者被接受並 append 在後；各題獨立；勝者在後續送出後不變；30 組依序送同一題時恰一個勝者且為第一筆、每組各一筆；勝出與後到的 `submit` 回傳結構與鍵完全相同（只差答案內容）
+- [X] T016 [US2] 在 `test/buzz.test.js` 撰寫 `getResults`／`getExportData` 測試：未匯入、準備中、搶答中皆回傳 `null`；已結束時 `getResults` 依題目順序、無人作答為 `winner: null`、勝者為第一筆；`getExportData` 含 sheet 複本、`cells` 只含有勝者的題目且依題目順序、`answer` 為勝者答案、不含後到答案；修改回傳值不影響內部狀態
 
 ### Implementation for User Story 2
 
-- [ ] T017 [US2] 在 `src/activity.js` 實作 `getResults()` 與 `getExportData()`，回傳形狀依 `data-model.md` 第 3 節 `Results`、`ExportData`（只在 `Activity.phase === 'ENDED'` 時有資料，其餘 `null`；皆為複本，research R9）
+- [X] T017 [US2] 在 `src/activity.js` 實作 `getResults()` 與 `getExportData()`，回傳形狀依 `data-model.md` 第 3 節 `Results`、`ExportData`（只在 `Activity.phase === 'ENDED'` 時有資料，其餘 `null`；皆為複本，research R9）
 
 **Checkpoint**: US1、US2 測試通過。
 
@@ -96,12 +96,12 @@ description: "003 作答送出與勝者判定的任務清單"
 
 ### Tests for User Story 3
 
-- [ ] T018 [US3] 在 `test/buzz.test.js` 撰寫可見範圍測試：第 3 組送出第 1 題後，第 2 組連線（經 `emitState`）收到的 `group:state` 不含第 3 組答案、`JSON.stringify` 後找不到第 3 組的答案字串；第 2 組隨後送出第 1 題的 ack 與「沒有人送過時」的 ack 結構相同；guest 與 `{ role:'student', group:null }` 經 `emitState` 收不到任何事件；學生連線收不到 `teacher:state`
-- [ ] T019 [US3] 在 `test/buzz.test.js` 撰寫推送對象測試：送出成功時 `publishGroup` 的參數只有送出者的組別（不含其他組），且未呼叫 `publishAll`
+- [X] T018 [US3] 在 `test/buzz.test.js` 撰寫可見範圍測試：第 3 組送出第 1 題後，第 2 組連線（經 `emitState`）收到的 `group:state` 不含第 3 組答案、`JSON.stringify` 後找不到第 3 組的答案字串；第 2 組隨後送出第 1 題的 ack 與「沒有人送過時」的 ack 結構相同；guest 與 `{ role:'student', group:null }` 經 `emitState` 收不到任何事件；學生連線收不到 `teacher:state`
+- [X] T019 [US3] 在 `test/buzz.test.js` 撰寫推送對象測試：送出成功時 `publishGroup` 的參數只有送出者的組別（不含其他組），且未呼叫 `publishAll`
 
 ### Implementation for User Story 3
 
-- [ ] T020 [US3] 檢查 `src/features/buzz.js` 的 `emitState`（T011 已以 `Number.isInteger(audience.group)` 判斷）：確認 guest、未選組、老師以外的連線不會收到任何作答資料；ack 只回傳 `activity.submit` 的 `data`，不附加任何欄位（FR-006、FR-011～013）
+- [X] T020 [US3] 檢查 `src/features/buzz.js` 的 `emitState`（T011 已以 `Number.isInteger(audience.group)` 判斷）：確認 guest、未選組、老師以外的連線不會收到任何作答資料；ack 只回傳 `activity.submit` 的 `data`，不附加任何欄位（FR-006、FR-011～013）
 
 **Checkpoint**: US1–US3 測試通過。
 
