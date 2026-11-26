@@ -115,15 +115,15 @@ description: "003 作答送出與勝者判定的任務清單"
 
 ### Tests for User Story 4
 
-- [ ] T021 [US4] 在 `test/buzz.test.js` 撰寫 `getTeacherState` 測試：形狀依 `data-model.md` 第 3 節 `TeacherState`；依題目順序包含所有題目（無作答 `submissions: []`）；每題依接收順序；未匯入時 `questions: []`；回傳複本
-- [ ] T022 [US4] 在 `test/buzz.test.js` 撰寫老師推送測試：`emitState` 對 `{ role:'teacher', group:null }` 送出 `teacher:state` 且不送 `group:state`；結束後仍送出 `teacher:state` 且保留所有作答
+- [X] T021 [US4] 在 `test/buzz.test.js` 撰寫 `getTeacherState` 測試：形狀依 `data-model.md` 第 3 節 `TeacherState`；依題目順序包含所有題目（無作答 `submissions: []`）；每題依接收順序；未匯入時 `questions: []`；回傳複本
+- [X] T022 [US4] 在 `test/buzz.test.js` 撰寫老師推送測試：`emitState` 對 `{ role:'teacher', group:null }` 送出 `teacher:state` 且不送 `group:state`；結束後仍送出 `teacher:state` 且保留所有作答
 
 ### Implementation for User Story 4
 
-- [ ] T023 [US4] 在 `src/activity.js` 實作 `getTeacherState()`（`data-model.md` 第 3 節 `TeacherState`，複本）
-- [ ] T024 [US4] 在 `src/features/buzz.js` 的 `emitState` 加入老師分支：`audience.role === 'teacher'` 時送出 `teacher:state`
-- [ ] T025 [US4] 以完整內容取代 `public/teacher-monitor.js` 空檔（IIFE，只用 `window.app`）：依 contracts/frontend.md「teacher-monitor.js」實作 `#monitor-section` 顯示條件（搶答中、已結束）、每題區塊（勝出醒目、尚無作答）、後到答案以 `<details>`／`<summary>`「另有 N 組作答」收合並依序列出「第 k 位：第 y 組 — 答案」；維護 `data-model.md` 第 5 節前端狀態 `latest`、`expanded`，重繪時還原展開狀態並監聽 `toggle`（FR-016、FR-016a）；所有文字以 `textContent` 設定
-- [ ] T026 [US4] 在 `public/buzz.css` 加入監看區樣式（只用 `#monitor-section` 底下的選擇器）：勝出醒目（較大字、強調色）、尚無作答淡色、後到答案小字縮排
+- [X] T023 [US4] 在 `src/activity.js` 實作 `getTeacherState()`（`data-model.md` 第 3 節 `TeacherState`，複本）
+- [X] T024 [US4] 在 `src/features/buzz.js` 的 `emitState` 加入老師分支：`audience.role === 'teacher'` 時送出 `teacher:state`
+- [X] T025 [US4] 以完整內容取代 `public/teacher-monitor.js` 空檔（IIFE，只用 `window.app`）：依 contracts/frontend.md「teacher-monitor.js」實作 `#monitor-section` 顯示條件（搶答中、已結束）、每題區塊（勝出醒目、尚無作答）、後到答案以 `<details>`／`<summary>`「另有 N 組作答」收合並依序列出「第 k 位：第 y 組 — 答案」；維護 `data-model.md` 第 5 節前端狀態 `latest`、`expanded`，重繪時還原展開狀態並監聽 `toggle`（FR-016、FR-016a）；所有文字以 `textContent` 設定
+- [X] T026 [US4] 在 `public/buzz.css` 加入監看區樣式（只用 `#monitor-section` 底下的選擇器）：勝出醒目（較大字、強調色）、尚無作答淡色、後到答案小字縮排
 
 **Checkpoint**: 全部 User Story 測試通過。
 

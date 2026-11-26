@@ -196,6 +196,20 @@ class Activity {
     return { group, submissions };
   }
 
+  /** 老師監看用：所有題目與各題依接收順序的作答（複本；index 0 為勝者） */
+  getTeacherState() {
+    return {
+      questions: this.questions.map((q) => ({
+        number: q.number,
+        submissions: (this.submissions.get(q.number) || []).map((s) => ({
+          group: s.group,
+          answer: s.answer,
+          receivedAt: s.receivedAt,
+        })),
+      })),
+    };
+  }
+
   /** 某題的勝者（第一筆作答），沒有作答時為 null */
   _winnerOf(number) {
     const list = this.submissions.get(number);

@@ -507,3 +507,61 @@ describe('US3 推送對象', () => {
     assert.ok(!ctx.calls.some(([name]) => name === 'publishAll'));
   });
 });
+
+// ---------------------------------------------------------------------------
+// US4：getTeacherState（T021）
+// ---------------------------------------------------------------------------
+describe('US4 getTeacherState', () => {
+  test('依題目順序列出所有題目，每題依接收順序；無作答為空陣列', () => {
+    const activity = answeringActivity({ questions: [1, 2, 3] });
+    activity.submit({ group: 3, questionNumber: 1, answer: 'CPU' });
+    activity.submit({ group: 5, questionNumber: 1, answer: 'GPU' });
+    activity.submit({ group: 1, questionNumber: 3, answer: 'IP' });
+    const state = activity.getTeacherState();
+    assert.deepEqual(state.questions.map((q) => q.number), [1, 2, 3]);
+    assert.deepEqual(state.questions[0].submissions.map((s) => [s.group, s.answer]), [[3, 'CPU'], [5, 'GPU']]);
+    assert.deepEqual(state.questions[1].submissions, []);
+    assert.equal(typeof state.questions[0].submissions[0].receivedAt, 'number');
+  });
+
+  test('未匯入時 questions 為空', () => {
+    assert.deepEqual(new Activity().getTeacherState(), { questions: [] });
+  });
+
+  test('回傳複本', () => {
+    const activity = answeringActivity({ questions: [1] });
+    activity.submit({ group: 1, questionNumber: 1, answer: 'A' });
+    const s = activity.getTeacherState();
+    s.questions[0].submissions[0].answer = 'hacked';
+    s.questions[0].submissions.push({ group: 9, answer: 'x', receivedAt: 0 });
+    s.questions.push({ number: 99, submissions: [] });
+    assert.deepEqual(activity.getTeacherState().questions.length, 1);
+    assert.deepEqual(activity.getTeacherState().questions[0].submissions.map((x) => x.answer), ['A']);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// US4：老師推送（T022）
+// ---------------------------------------------------------------------------
+describe('US4 teacher:state 推送', () => {
+  test('老師收到 teacher:state，不收到 group:state', () => {
+    const { activity, ctx } = setup();
+    activity.submit({ group: 2, questionNumber: 1, answer: 'A' });
+    const t = new FakeSocket('t', { role: 'teacher', group: null });
+    buzz.emitState(t, { role: 'teacher', group: null }, ctx);
+    assert.equal(t.events('group:state').length, 0);
+    const [state] = t.events('teacher:state');
+    assert.deepEqual(state, activity.getTeacherState());
+  });
+
+  test('結束後仍送出 teacher:state 並保留所有作答（含後到）', () => {
+    const { activity, ctx } = setup();
+    activity.submit({ group: 2, questionNumber: 1, answer: 'A' });
+    activity.submit({ group: 4, questionNumber: 1, answer: 'B' });
+    activity.end();
+    const t = new FakeSocket('t', { role: 'teacher', group: null });
+    buzz.emitState(t, { role: 'teacher', group: null }, ctx);
+    const [state] = t.events('teacher:state');
+    assert.deepEqual(state.questions[0].submissions.map((s) => s.group), [2, 4]);
+  });
+});

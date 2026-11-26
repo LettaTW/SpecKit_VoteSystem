@@ -63,7 +63,9 @@ function registerSocket(socket, ctx) {
 }
 
 function emitState(socket, audience, ctx) {
-  if (audience.role === 'student' && Number.isInteger(audience.group)) {
+  if (audience.role === 'teacher') {
+    socket.emit('teacher:state', ctx.activity.getTeacherState());
+  } else if (audience.role === 'student' && Number.isInteger(audience.group)) {
     socket.emit('group:state', ctx.activity.getGroupState(audience.group));
   }
 }
