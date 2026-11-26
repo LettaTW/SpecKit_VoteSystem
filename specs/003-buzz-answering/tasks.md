@@ -134,7 +134,7 @@ description: "003 作答送出與勝者判定的任務清單"
 - [X] T027 [P] 在 `README.md` 的「作答與搶答（003）」章節補充：送出規則（不可修改、Enter 送出、輸入法選字不會誤送）、勝者判定方式、老師監看畫面說明；不修改其他章節
 - [X] T028 執行 `npm test`，記錄實際指令與完整輸出（憲章原則 4）；001 的 49 項與 003 的新測試須全數通過
 - [X] T029 以暫存腳本（不進 repo）啟動真實伺服器並用 Socket.IO 瀏覽器版 client 連線，驗證：30 組同時送出同一題恰一個勝者且為伺服器先收到者；送出後老師與本組 1 秒內收到更新；其他組未收到任何推送；老師按開始搶答後每個已選組學生都收到 `group:state`、老師收到 `teacher:state`（FR-018）；記錄結果（SC-001～SC-004）
-- [ ] T030 依 `specs/003-buzz-answering/quickstart.md` 在瀏覽器手動驗收 US1–US4 第 1–13 步（含注音輸入法 Enter 不誤送、含 HTML 的答案以純文字顯示），記錄結果
+- [X] T030 依 `specs/003-buzz-answering/quickstart.md` 在瀏覽器手動驗收 US1–US4 第 1–13 步（含注音輸入法 Enter 不誤送、含 HTML 的答案以純文字顯示），記錄結果
 - [X] T031 圖表一致性驗證（憲章原則 1）：逐項比對 `diagrams/003-class.puml` 的方法與前端狀態、`003-sequence.puml` 的 ack → publishTeacher → publishGroup 順序、`003-component.puml` 的模組關係與程式碼；不一致時擇一修正並執行 `java -jar plantuml.jar -charset UTF-8 "./diagrams/*.puml"` 重轉 PNG
 - [X] T032 [P] 機敏資料與範圍檢查：`git ls-files` 無 `.env`、`credentials/`、`sample/`（尚未決定是否納入）；`git grep -n "private_key"` 無結果；`git diff main --stat` 確認只修改 plan.md 列出的 003 檔案與 `specs/003-*`、`diagrams/003-*`
 - [ ] T033 在 PR 描述中告知組員 B：`Activity.getResults()`、`getExportData()` 已可供 004 使用（形狀依 `docs/interfaces.md` 4.3），並附上 `specs/003-buzz-answering/data-model.md` 第 3 節連結
