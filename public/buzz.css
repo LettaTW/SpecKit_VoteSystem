@@ -1,0 +1,66 @@
+/* 003 作答區與監看區樣式（只使用 #answer-section、#monitor-section 底下的選擇器） */
+
+/* ---------- 學生端作答區 ---------- */
+
+#answer-section .buzz-list {
+  display: grid;
+  gap: 8px;
+}
+
+#answer-section .buzz-row {
+  display: grid;
+  grid-template-columns: 5.5em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+#answer-section .buzz-row:last-child {
+  border-bottom: none;
+}
+
+#answer-section .buzz-number {
+  font-weight: 600;
+}
+
+#answer-section .buzz-row input {
+  width: 100%;
+}
+
+#answer-section .buzz-status {
+  grid-column: 2 / -1;
+  color: var(--muted);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+#answer-section .buzz-status:empty {
+  display: none;
+}
+
+#answer-section .buzz-row.is-submitted .buzz-status {
+  grid-column: 2 / -1;
+  color: var(--text);
+  font-size: 1rem;
+}
+
+#answer-section .buzz-row.is-submitted .buzz-status::before {
+  content: "✓ ";
+  color: #2e7d32;
+}
+
+@media (max-width: 480px) {
+  #answer-section .buzz-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  #answer-section .buzz-number {
+    grid-column: 1 / -1;
+  }
+
+  #answer-section .buzz-status,
+  #answer-section .buzz-row.is-submitted .buzz-status {
+    grid-column: 1 / -1;
+  }
+}
