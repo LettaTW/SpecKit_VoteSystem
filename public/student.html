@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>學生端 - 課堂搶答系統</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="buzz.css">
+  <link rel="stylesheet" href="export.css">
+</head>
+<body>
+  <header>
+    <h1>學生端</h1>
+    <span id="group-label" class="badge" hidden></span>
+    <span>目前階段：<span id="phase-label" class="badge">連線中…</span></span>
+    <a href="/" class="muted">回入口頁</a>
+  </header>
+
+  <main>
+    <div id="error" class="error" role="alert" hidden></div>
+
+    <!-- 001：選擇組別 -->
+    <section id="group-section" hidden>
+      <h2>選擇組別</h2>
+      <p id="group-closed" class="muted" hidden>老師尚未開放選組，請稍候。</p>
+      <form id="group-form" class="row" hidden>
+        <label for="group-select">你的組別</label>
+        <select id="group-select"></select>
+        <button id="group-submit" type="submit">加入</button>
+      </form>
+    </section>
+
+    <!-- 001：已選組、等待開始 -->
+    <section id="waiting-section" hidden>
+      <h2 id="waiting-title"></h2>
+      <p class="muted">等待老師開始搶答。</p>
+    </section>
+
+    <!-- 003：作答與送出 -->
+    <section id="answer-section" hidden></section>
+
+    <!-- 004：搶答結果 -->
+    <section id="results-section" hidden></section>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="student.js"></script>
+  <script src="student-buzz.js"></script>
+  <script src="results.js"></script>
+</body>
+</html>

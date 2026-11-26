@@ -25,11 +25,11 @@ description: "001 角色與活動階段同步的任務清單"
 
 **Purpose**: 建立 interfaces 2.2 規定由 001 一次建好的骨架，讓 002–004 只需修改自己主責的檔案。
 
-- [ ] T001 建立 `package.json`：`name`、`private: true`、`engines.node ">=22"`、CommonJS（不設 `type: module`）、`scripts.start = "node --env-file-if-exists=.env src/server.js"`、`scripts.test = "node --test"`、dependencies `express@^5.3.0`、`socket.io@^4.8.4`、`googleapis@^190.0.0`（research R1）
-- [ ] T002 執行 `npm install` 產生 `package-lock.json`，確認 `npm test` 可執行（此時 0 個測試）
-- [ ] T003 [P] 建立 `.env.example`（只含 `GOOGLE_APPLICATION_CREDENTIALS=./credentials/service-account.json` 與 `PORT=3000`），並確認 `.gitignore` 含 `node_modules/`、`credentials/`、`.env`、`plantuml.jar`
-- [ ] T004 [P] 建立空殼 `src/features/import.js`、`src/features/buzz.js`、`src/features/export.js`，內容皆為 `module.exports = {};`（contracts/server-ctx.md）
-- [ ] T005 [P] 建立空檔 `public/teacher-import.js`、`public/import.css`、`public/teacher-monitor.js`、`public/student-buzz.js`、`public/buzz.css`、`public/teacher-export.js`、`public/results.js`、`public/export.css`（interfaces 2.2）
+- [X] T001 建立 `package.json`：`name`、`private: true`、`engines.node ">=22"`、CommonJS（不設 `type: module`）、`scripts.start = "node --env-file-if-exists=.env src/server.js"`、`scripts.test = "node --test"`、dependencies `express@^5.3.0`、`socket.io@^4.8.4`、`googleapis@^190.0.0`（research R1）
+- [X] T002 執行 `npm install` 產生 `package-lock.json`，確認 `npm test` 可執行（此時 0 個測試）
+- [X] T003 [P] 建立 `.env.example`（只含 `GOOGLE_APPLICATION_CREDENTIALS=./credentials/service-account.json` 與 `PORT=3000`），並確認 `.gitignore` 含 `node_modules/`、`credentials/`、`.env`、`plantuml.jar`
+- [X] T004 [P] 建立空殼 `src/features/import.js`、`src/features/buzz.js`、`src/features/export.js`，內容皆為 `module.exports = {};`（contracts/server-ctx.md）
+- [X] T005 [P] 建立空檔 `public/teacher-import.js`、`public/import.css`、`public/teacher-monitor.js`、`public/student-buzz.js`、`public/buzz.css`、`public/teacher-export.js`、`public/results.js`、`public/export.css`（interfaces 2.2）
 
 ---
 
@@ -39,13 +39,13 @@ description: "001 角色與活動階段同步的任務清單"
 
 **⚠️ CRITICAL**: 完成前不能開始任何 User Story。
 
-- [ ] T006 [P] 在 `test/activity.test.js` 撰寫初始狀態測試：`phase === 'NOT_IMPORTED'`、`groupCount === null`、`getPhaseSnapshot()` 回傳 `{ phase, groupCount, questionNumbers: [] }`、修改回傳值不影響內部狀態、`PHASES` 為凍結物件、`new Activity()` 與 `new Activity({ onPhaseChange })` 都可建立（contracts/activity.md）
-- [ ] T007 在 `src/activity.js` 建立 `PHASES` 與 `Activity` 類別骨架：建構子 `constructor({ onPhaseChange } = {})` 保存可選的通知函式，並提供內部 `setPhase(to)`（改變階段後若有 `onPhaseChange` 則呼叫 `(from, to)`；`activity.js` 不得呼叫 `console`，research R9）；欄位依 `data-model.md` 的 `Activity.phase`、`Activity.groupCount`、`Activity.sheet`、`Activity.questions`、`Activity.submissions` 初始化；實作 `getPhaseSnapshot()`（`questionNumbers` 由 `Activity.questions` 衍生、回傳複本）；建立內部 `ok(data)`、`fail(code, message)` 輔助函式與錯誤訊息常數（data-model.md「錯誤訊息」）；匯出 `{ Activity, PHASES }`
-- [ ] T008 [P] 在 `test/server.test.js` 撰寫測試：以 `createServer({ modules })` 注入三個假模組，確認 `publishAll()` 對每個連線依模組順序呼叫 `emitState`、每次呼叫前重新計算 `audience`（前一個模組修改 `socket.data.group` 後，下一個模組看到新值）、模組可省略任何函式（contracts/server-ctx.md、research R4、R5）
-- [ ] T009 實作 `src/server.js`：`createServer({ modules } = {})` 預設依序載入 `roles → import → buzz → export`；建立 `new Activity({ onPhaseChange: (from, to) => console.log(\`[activity] ${from} → ${to}\`) })`（research R9）、`express.json()`、`express.static(path.join(__dirname, '..', 'public'))`（不依賴啟動時的目前目錄）、Socket.IO；`connection` 時設定 `socket.data = { role:'guest', group:null }`（`data-model.md` 連線狀態 `role`、`group`）→ 呼叫各模組 `registerSocket` → `emitAllTo(socket)`；`ctx.publishAll / publishTeacher / publishGroup` 以 `adapter.rooms` 同步走訪（research R4）；另提供 001 內部用的 `ctx.emitTo(socket)`（對單一連線依序執行所有模組 `emitState`，contracts/server-ctx.md）；回傳 `{ app, httpServer, io, activity, ctx }`；僅 `require.main === module` 時 `listen(process.env.PORT || 3000)` 並印出網址
-- [ ] T010 [P] 在 `test/roles.test.js` 建立假 socket／假 ctx 測試工具（記錄 `join`、`leave`、`emit`，可觸發已註冊事件並取得 ack 結果；ctx 含真的 `Activity`，並記錄 `publishAll()` 呼叫次數與 `emitTo(socket)` 的呼叫對象，`emitTo` 會實際呼叫 `roles.emitState` 讓假 socket 收到 `phase`），並撰寫共用行為測試：沒有 ack 的事件不拋錯；payload 為 `null` 或字串 → `INVALID_INPUT`；處理器拋出例外 → `INTERNAL_ERROR`（contracts/socket-events.md）
-- [ ] T011 在 `src/features/roles.js` 建立模組骨架：事件包裝函式 `handle(socket, name, fn)`（`typeof ack !== 'function'` 時忽略、payload 必須是物件否則 `INVALID_INPUT`、`try/catch` 回 `INTERNAL_ERROR` 並以 `console.error` 只印事件名稱與錯誤類型，research R9）；`emitState(socket, audience, ctx)` 送出 `phase`（`activity.getPhaseSnapshot()`）
-- [ ] T012 [P] 建立 `public/style.css`：全站共用樣式（版面、按鈕、停用狀態、錯誤訊息區、`[hidden]` 隱藏）
+- [X] T006 [P] 在 `test/activity.test.js` 撰寫初始狀態測試：`phase === 'NOT_IMPORTED'`、`groupCount === null`、`getPhaseSnapshot()` 回傳 `{ phase, groupCount, questionNumbers: [] }`、修改回傳值不影響內部狀態、`PHASES` 為凍結物件、`new Activity()` 與 `new Activity({ onPhaseChange })` 都可建立（contracts/activity.md）
+- [X] T007 在 `src/activity.js` 建立 `PHASES` 與 `Activity` 類別骨架：建構子 `constructor({ onPhaseChange } = {})` 保存可選的通知函式，並提供內部 `setPhase(to)`（改變階段後若有 `onPhaseChange` 則呼叫 `(from, to)`；`activity.js` 不得呼叫 `console`，research R9）；欄位依 `data-model.md` 的 `Activity.phase`、`Activity.groupCount`、`Activity.sheet`、`Activity.questions`、`Activity.submissions` 初始化；實作 `getPhaseSnapshot()`（`questionNumbers` 由 `Activity.questions` 衍生、回傳複本）；建立內部 `ok(data)`、`fail(code, message)` 輔助函式與錯誤訊息常數（data-model.md「錯誤訊息」）；匯出 `{ Activity, PHASES }`
+- [X] T008 [P] 在 `test/server.test.js` 撰寫測試：以 `createHub({ activity, modules, listAll, listRoom })`（`createServer` 內部使用的核心，可注入假連線）注入假模組，確認 `publishAll()` 對每個連線依模組順序呼叫 `emitState`、每次呼叫前重新計算 `audience`（前一個模組修改 `socket.data.group` 後，下一個模組看到新值）、模組可省略任何函式（contracts/server-ctx.md、research R4、R5）
+- [X] T009 實作 `src/server.js`：`createServer({ modules } = {})` 預設依序載入 `roles → import → buzz → export`；建立 `new Activity({ onPhaseChange: (from, to) => console.log(\`[activity] ${from} → ${to}\`) })`（research R9）、`express.json()`、`express.static(path.join(__dirname, '..', 'public'))`（不依賴啟動時的目前目錄）、Socket.IO；`connection` 時設定 `socket.data = { role:'guest', group:null }`（`data-model.md` 連線狀態 `role`、`group`）→ 呼叫各模組 `registerSocket` → `emitAllTo(socket)`；`ctx.publishAll / publishTeacher / publishGroup` 以 `adapter.rooms` 同步走訪（research R4）；另提供 001 內部用的 `ctx.emitTo(socket)`（對單一連線依序執行所有模組 `emitState`，contracts/server-ctx.md）；回傳 `{ app, httpServer, io, activity, ctx }`；僅 `require.main === module` 時 `listen(process.env.PORT || 3000)` 並印出網址
+- [X] T010 [P] 在 `test/roles.test.js` 建立假 socket／假 ctx 測試工具（記錄 `join`、`leave`、`emit`，可觸發已註冊事件並取得 ack 結果；ctx 含真的 `Activity`，並記錄 `publishAll()` 呼叫次數與 `emitTo(socket)` 的呼叫對象，`emitTo` 會實際呼叫 `roles.emitState` 讓假 socket 收到 `phase`），並撰寫共用行為測試：沒有 ack 的事件不拋錯；payload 為 `null` 或字串 → `INVALID_INPUT`；處理器拋出例外 → `INTERNAL_ERROR`（contracts/socket-events.md）
+- [X] T011 在 `src/features/roles.js` 建立模組骨架：事件包裝函式 `handle(socket, name, fn)`（`typeof ack !== 'function'` 時忽略、payload 必須是物件否則 `INVALID_INPUT`、`try/catch` 回 `INTERNAL_ERROR` 並以 `console.error` 只印事件名稱與錯誤類型，research R9）；`emitState(socket, audience, ctx)` 送出 `phase`（`activity.getPhaseSnapshot()`）
+- [X] T012 [P] 建立 `public/style.css`：全站共用樣式（版面、按鈕、停用狀態、錯誤訊息區、`[hidden]` 隱藏）
 
 **Checkpoint**: `npm test` 中 T006、T008、T010 的測試通過；`npm start` 可啟動，瀏覽器連線後 DevTools 可看到收到 `phase`。
 
@@ -59,16 +59,16 @@ description: "001 角色與活動階段同步的任務清單"
 
 ### Tests for User Story 1
 
-- [ ] T013 [P] [US1] 在 `test/roles.test.js` 撰寫測試：`teacher:join` 成功後 `socket.data.role === 'teacher'`、`group === null`、加入 `teacher` room、ack `{ ok:true, data:{} }`、ack 之後該連線收到 `phase`；guest 送 `teacher:start`、`teacher:end`、`teacher:setGroupCount` → `NOT_TEACHER` 且 `publishAll` 未被呼叫
+- [X] T013 [P] [US1] 在 `test/roles.test.js` 撰寫測試：`teacher:join` 成功後 `socket.data.role === 'teacher'`、`group === null`、加入 `teacher` room、ack `{ ok:true, data:{} }`、ack 之後該連線收到 `phase`；guest 送 `teacher:start`、`teacher:end`、`teacher:setGroupCount` → `NOT_TEACHER` 且 `publishAll` 未被呼叫
 
 ### Implementation for User Story 1
 
-- [ ] T014 [US1] 在 `src/features/roles.js` 實作 `teacher:join`（寫入 `data-model.md` 連線狀態 `role`、`group`；離開原 group room、加入 `teacher` → ack → `ctx.emitTo(socket)`）與共用的 `requireTeacher(socket)` 檢查（`NOT_TEACHER`）
-- [ ] T015 [P] [US1] 建立 `public/index.html`：標題與兩個連結「我是老師」→ `/teacher.html`、「我是學生」→ `/student.html`，無任何輸入欄位（contracts/frontend.md）
-- [ ] T016 [P] [US1] 建立 `public/teacher.html`：六個容器 `setup-section`、`import-section`、`control-section`、`monitor-section`、`results-section`、`export-section`（皆 `hidden`）、錯誤訊息區，以及 contracts/frontend.md 規定順序的 `<link>`／`<script>`
-- [ ] T017 [P] [US1] 建立 `public/student.html`：四個容器 `group-section`、`waiting-section`、`answer-section`、`results-section`（皆 `hidden`）、錯誤訊息區，以及規定順序的 `<link>`／`<script>`
-- [ ] T018 [US1] 建立 `public/teacher.js`：IIFE；`io()` 建立唯一連線；`window.app = { socket, state:{ phase:null, group:null }, showError }`（`data-model.md` 前端狀態 `phase`、`group`；`showError` 以 `textContent` 顯示 `error.message`）；最先註冊 `socket.on('phase')` 更新 `app.state.phase`；每次 `connect` 送 `socket.emit('teacher:join', {}, ack)`（**必須附 ack callback**，否則伺服器會忽略此事件，contracts/socket-events.md），ack 失敗時 `app.showError(ack.error)`
-- [ ] T019 [US1] 建立 `public/student.js` 基本結構：IIFE；`io()`；`window.app`（同上）；最先註冊 `socket.on('phase')` 更新 `app.state.phase`
+- [X] T014 [US1] 在 `src/features/roles.js` 實作 `teacher:join`（寫入 `data-model.md` 連線狀態 `role`、`group`；離開原 group room、加入 `teacher` → ack → `ctx.emitTo(socket)`）與共用的 `requireTeacher(socket)` 檢查（`NOT_TEACHER`）
+- [X] T015 [P] [US1] 建立 `public/index.html`：標題與兩個連結「我是老師」→ `/teacher.html`、「我是學生」→ `/student.html`，無任何輸入欄位（contracts/frontend.md）
+- [X] T016 [P] [US1] 建立 `public/teacher.html`：六個容器 `setup-section`、`import-section`、`control-section`、`monitor-section`、`results-section`、`export-section`（皆 `hidden`）、錯誤訊息區，以及 contracts/frontend.md 規定順序的 `<link>`／`<script>`
+- [X] T017 [P] [US1] 建立 `public/student.html`：四個容器 `group-section`、`waiting-section`、`answer-section`、`results-section`（皆 `hidden`）、錯誤訊息區，以及規定順序的 `<link>`／`<script>`
+- [X] T018 [US1] 建立 `public/teacher.js`：IIFE；`io()` 建立唯一連線；`window.app = { socket, state:{ phase:null, group:null }, showError }`（`data-model.md` 前端狀態 `phase`、`group`；`showError` 以 `textContent` 顯示 `error.message`）；最先註冊 `socket.on('phase')` 更新 `app.state.phase`；每次 `connect` 送 `socket.emit('teacher:join', {}, ack)`（**必須附 ack callback**，否則伺服器會忽略此事件，contracts/socket-events.md），ack 失敗時 `app.showError(ack.error)`
+- [X] T019 [US1] 建立 `public/student.js` 基本結構：IIFE；`io()`；`window.app`（同上）；最先註冊 `socket.on('phase')` 更新 `app.state.phase`
 
 **Checkpoint**: US1 可獨立驗收（quickstart.md US1）。
 
