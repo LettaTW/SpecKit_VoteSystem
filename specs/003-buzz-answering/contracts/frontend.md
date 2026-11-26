@@ -14,7 +14,7 @@
 - **送出**：按鈕 `click`，或輸入框 `keydown` 的 Enter 且非輸入法組字中（research R6）→ `app.socket.emit('student:submit', { questionNumber, answer: input.value }, ack)`。
   - 送出中：該題輸入框與按鈕 `disabled`。
   - ack 失敗：解除停用、保留輸入內容、`app.showError(ack.error)`。
-  - ack 成功：等待 `group:state` 更新畫面（ack 的資料也可先行套用）。
+  - ack 成功：**立即**把 `ack.data.answer` 寫入 `submitted`（以 `ack.data.questionNumber` 為鍵）並重繪，讓送出者最快看到「已送出」（SC-001）；之後收到的 `group:state` 以伺服器資料為準覆蓋 `submitted`。
 - **不跳確認視窗**（FR-025）。
 - 收到 `group:state` 但 `group` 與 `app.state.group` 不同 → 忽略。
 

@@ -38,7 +38,7 @@ description: "003 作答送出與勝者判定的任務清單"
 
 - [ ] T003 在 `test/buzz.test.js` 撰寫共用事件處理測試：沒有 ack 的 `student:submit` 不拋錯、不改狀態；payload 為 `null`、字串、陣列 → `INVALID_INPUT`；`questionNumber: '1'`、缺 `answer`、`answer: 5` → `INVALID_INPUT`；處理器拋出例外 → `INTERNAL_ERROR` 且 log 不含 payload（以 `t.mock.method(console, 'error')` 檢查參數）（contracts/socket-events.md）
 - [ ] T004 在 `src/activity.js` 的 `MESSAGES` 加入 003 錯誤訊息（`data-model.md`「錯誤訊息」：`INVALID_PHASE`（不在搶答中）、`INVALID_GROUP`、`UNKNOWN_QUESTION`、`EMPTY_ANSWER`、`ALREADY_SUBMITTED`），不修改 001 既有訊息
-- [ ] T005 以完整模組取代 `src/features/buzz.js` 空殼：檔頭註解說明主責 003；實作 `handle(socket, event, fn)`（沒有 ack 忽略、payload 非物件 `INVALID_INPUT`、`try/catch` 回 `INTERNAL_ERROR` 並只記錄事件名稱與錯誤類型，research R3、R8）；`registerSocket` 註冊 `student:submit`，先檢查 `questionNumber` 為 number、`answer` 為 string（否則 `INVALID_INPUT`，research R2）；`emitState` 暫為空函式；匯出 `{ registerSocket, emitState }`
+- [ ] T005 以完整模組取代 `src/features/buzz.js` 空殼：檔頭註解說明主責 003；實作 `handle(socket, event, fn)`（沒有 ack 忽略、payload 非物件 `INVALID_INPUT`、`try/catch` 回 `INTERNAL_ERROR` 並只記錄事件名稱與錯誤類型，research R3、R8）；`registerSocket` 註冊 `student:submit`，先檢查 `questionNumber` 為 number、`answer` 為 string（否則 `INVALID_INPUT`，research R2），通過後呼叫 `ctx.activity.submit({ group: socket.data.group, questionNumber, answer })` 並將其結果作為 ack 回傳（推送於 T011 加入）；`emitState` 暫為空函式；匯出 `{ registerSocket, emitState }`
 
 **Checkpoint**: T003 的 `INVALID_INPUT`／忽略／例外測試通過；`npm test` 中 001 的 49 項仍通過。
 
@@ -54,14 +54,14 @@ description: "003 作答送出與勝者判定的任務清單"
 
 - [ ] T006 [US1] 在 `test/buzz.test.js` 撰寫 `Activity.submit` 測試：成功回傳 `{ ok:true, data:{ questionNumber, answer } }` 且答案 trim（`' CPU '` → `'CPU'`）、`receivedAt` 為 number；五種錯誤各自驗證 code 與狀態不變——非搶答中（未匯入、準備中、已結束）、`group` 為 0／7／`null`／2.5、題號 99／`'1'`／`1.5`、答案 `''`／`'   '`／`'　\n\t'`／非字串、同組重送；同時違反多項時回傳最前面的錯誤（已結束＋空白 → `INVALID_PHASE`；未選組＋空白 → `INVALID_GROUP`）（contracts/activity.md）
 - [ ] T007 [US1] 在 `test/buzz.test.js` 撰寫 `getGroupState` 測試：回傳 `{ group, submissions:[{ questionNumber, answer }] }`，依題目順序、只含該組、不含 `receivedAt`；未送出任何題目時 `submissions: []`；修改回傳值不影響內部狀態
-- [ ] T008 [US1] 在 `test/buzz.test.js` 撰寫 `student:submit` 事件測試：成功時 ack 後依序呼叫 `publishTeacher()` 一次、`publishGroup(該組)` 一次、`publishAll` 零次；失敗（例如空白）時三者皆未呼叫；payload 夾帶 `group: 9` 被忽略、以 `socket.data.group` 為準；未選組（`group: null`）的連線 → `INVALID_GROUP`；`emitState` 對 `{ role:'student', group:2 }` 送出 `group:state` 且 `payload.group === 2`
+- [ ] T008 [US1] 在 `test/buzz.test.js` 撰寫 `student:submit` 事件測試：成功時 ack 後依序呼叫 `publishTeacher()` 一次、`publishGroup(該組)` 一次、`publishAll` 零次；失敗（例如空白）時三者皆未呼叫；payload 夾帶 `group: 9` 被忽略、以 `socket.data.group` 為準；未選組學生（`{ role:'student', group:null }`）與老師連線（`{ role:'teacher', group:null }`）送出 → 皆為 `INVALID_GROUP` 且不推送（FR-003 第 2 項）；`emitState` 對 `{ role:'student', group:2 }` 送出 `group:state` 且 `payload.group === 2`
 
 ### Implementation for User Story 1
 
 - [ ] T009 [US1] 在 `src/activity.js` 實作 `submit({ group, questionNumber, answer })`：依 `data-model.md` 第 2 節「Activity.submit 驗證規則」的順序檢查；成功時 append 符合 `data-model.md` 的 `Submission.group`、`Submission.answer`（trim 後）、`Submission.receivedAt`（`Date.now()`）的物件至 `Activity.submissions` 對應題號的陣列（不存在則建立）；檢查與寫入為同步程式碼，中間不得 `await`（research R1）；回傳不透露是否勝出
 - [ ] T010 [US1] 在 `src/activity.js` 實作 `getGroupState(group)`，回傳形狀依 `data-model.md` 第 3 節 `GroupState`（複本）
-- [ ] T011 [US1] 在 `src/features/buzz.js` 完成 `student:submit`：以 `socket.data.group` 呼叫 `ctx.activity.submit` → ack → 成功時 `ctx.publishTeacher()`、`ctx.publishGroup(group)`（不得 `publishAll`，research R4）；`emitState` 加入學生分支：`audience.role === 'student' && audience.group !== null` 時送出 `group:state`
-- [ ] T012 [US1] 以完整內容取代 `public/student-buzz.js` 空檔（IIFE，只用 `window.app`）：依 contracts/frontend.md「student-buzz.js」實作 `#answer-section` 顯示條件、依 `phase.questionNumbers` 建立每題一列（題號不變時不重建 DOM，保留輸入，FR-022）、已送出題目以 `textContent` 顯示「已送出：<答案>」並隱藏輸入、送出按鈕與 Enter 送出（排除 `event.isComposing` 與 `keyCode === 229`，research R6）、不跳確認（FR-025）、送出中停用該題輸入框與按鈕、ack 失敗時解除停用並 `app.showError`；維護 `data-model.md` 第 5 節前端狀態 `submitted`、`pending`
+- [ ] T011 [US1] 在 `src/features/buzz.js` 完成 `student:submit`：以 `socket.data.group` 呼叫 `ctx.activity.submit` → ack → 成功時 `ctx.publishTeacher()`、`ctx.publishGroup(group)`（不得 `publishAll`，research R4）；`emitState` 加入學生分支：`audience.role === 'student' && Number.isInteger(audience.group)` 時送出 `group:state`
+- [ ] T012 [US1] 以完整內容取代 `public/student-buzz.js` 空檔（IIFE，只用 `window.app`）：依 contracts/frontend.md「student-buzz.js」實作 `#answer-section` 顯示條件、依 `phase.questionNumbers` 建立每題一列（題號不變時不重建 DOM，保留輸入，FR-022）、已送出題目以 `textContent` 顯示「已送出：<答案>」並隱藏輸入、送出按鈕與 Enter 送出（排除 `event.isComposing` 與 `keyCode === 229`，research R6）、不跳確認（FR-025）、送出中停用該題輸入框與按鈕、ack 失敗時解除停用並 `app.showError`、ack 成功時立即將 `ack.data` 寫入 `submitted` 並重繪（之後的 `group:state` 以伺服器資料為準覆蓋）；維護 `data-model.md` 第 5 節前端狀態 `submitted`、`pending`
 - [ ] T013 [US1] 在 `public/student-buzz.js` 處理 `group:state`（`payload.group !== app.state.group` 時忽略）與 `group-changed`（清空 `submitted`、`pending` 並重繪）
 - [ ] T014 [P] [US1] 以作答區樣式取代 `public/buzz.css` 空檔：只使用 `#answer-section` 底下的選擇器；每題一列（題號、輸入框、按鈕排列，手機寬度可換行）、已送出狀態樣式
 
@@ -101,7 +101,7 @@ description: "003 作答送出與勝者判定的任務清單"
 
 ### Implementation for User Story 3
 
-- [ ] T020 [US3] 檢查並補強 `src/features/buzz.js` 的 `emitState`：學生分支只在 `audience.role === 'student' && Number.isInteger(audience.group)` 時送出；guest、未選組不送任何作答資料；ack 只回傳 `activity.submit` 的 `data`，不附加任何欄位（FR-006、FR-011～013）
+- [ ] T020 [US3] 檢查 `src/features/buzz.js` 的 `emitState`（T011 已以 `Number.isInteger(audience.group)` 判斷）：確認 guest、未選組、老師以外的連線不會收到任何作答資料；ack 只回傳 `activity.submit` 的 `data`，不附加任何欄位（FR-006、FR-011～013）
 
 **Checkpoint**: US1–US3 測試通過。
 
@@ -133,8 +133,8 @@ description: "003 作答送出與勝者判定的任務清單"
 
 - [ ] T027 [P] 在 `README.md` 的「作答與搶答（003）」章節補充：送出規則（不可修改、Enter 送出、輸入法選字不會誤送）、勝者判定方式、老師監看畫面說明；不修改其他章節
 - [ ] T028 執行 `npm test`，記錄實際指令與完整輸出（憲章原則 4）；001 的 49 項與 003 的新測試須全數通過
-- [ ] T029 以暫存腳本（不進 repo）啟動真實伺服器並用 Socket.IO 瀏覽器版 client 連線，驗證：30 組同時送出同一題恰一個勝者且為伺服器先收到者；送出後老師與本組 1 秒內收到更新；其他組未收到任何推送；記錄結果（SC-001～SC-004）
-- [ ] T030 依 `specs/003-buzz-answering/quickstart.md` 在瀏覽器手動驗收 US1–US4 第 1–12 步（含注音輸入法 Enter 不誤送），記錄結果
+- [ ] T029 以暫存腳本（不進 repo）啟動真實伺服器並用 Socket.IO 瀏覽器版 client 連線，驗證：30 組同時送出同一題恰一個勝者且為伺服器先收到者；送出後老師與本組 1 秒內收到更新；其他組未收到任何推送；老師按開始搶答後每個已選組學生都收到 `group:state`、老師收到 `teacher:state`（FR-018）；記錄結果（SC-001～SC-004）
+- [ ] T030 依 `specs/003-buzz-answering/quickstart.md` 在瀏覽器手動驗收 US1–US4 第 1–13 步（含注音輸入法 Enter 不誤送、含 HTML 的答案以純文字顯示），記錄結果
 - [ ] T031 圖表一致性驗證（憲章原則 1）：逐項比對 `diagrams/003-class.puml` 的方法與前端狀態、`003-sequence.puml` 的 ack → publishTeacher → publishGroup 順序、`003-component.puml` 的模組關係與程式碼；不一致時擇一修正並執行 `java -jar plantuml.jar -charset UTF-8 "./diagrams/*.puml"` 重轉 PNG
 - [ ] T032 [P] 機敏資料與範圍檢查：`git ls-files` 無 `.env`、`credentials/`、`sample/`（尚未決定是否納入）；`git grep -n "private_key"` 無結果；`git diff main --stat` 確認只修改 plan.md 列出的 003 檔案與 `specs/003-*`、`diagrams/003-*`
 - [ ] T033 在 PR 描述中告知組員 B：`Activity.getResults()`、`getExportData()` 已可供 004 使用（形狀依 `docs/interfaces.md` 4.3），並附上 `specs/003-buzz-answering/data-model.md` 第 3 節連結
