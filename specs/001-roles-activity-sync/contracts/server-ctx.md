@@ -31,6 +31,7 @@ ctx = {
 ```
 
 - 走訪方式為同步（research R4），保證同一次推送中 `phase` 先送出。
+- **001 內部補充**：`ctx.emitTo(socket)` 對單一連線依序執行所有模組的 `emitState`，供 `roles.js` 在 `teacher:join`、`student:joinGroup` 成功後使用（interfaces 7.1「ack → 對該連線執行 emitState」）。這不是 interfaces 5.1 的約定欄位，002–004 不應依賴它；若日後需要，再提出修改 interfaces。
 - `audienceOf(socket)` = `{ role: socket.data.role, group: socket.data.group }`。
 
 ## 模組介面

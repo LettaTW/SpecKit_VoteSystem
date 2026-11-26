@@ -82,6 +82,7 @@ class Ctx <<ctx>> {
   +publishAll()
   +publishTeacher()
   +publishGroup(group)
+  +emitTo(socket)  ' 001 內部使用
 }
 
 class SocketData <<socket.data>> {
