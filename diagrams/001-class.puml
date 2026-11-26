@@ -1,0 +1,119 @@
+@startuml 001-class
+!pragma layout smetana
+title 001 角色與活動階段同步 — 類別圖
+
+skinparam shadowing false
+hide empty members
+
+enum PHASES <<frozen>> {
+  NOT_IMPORTED
+  READY
+  ANSWERING
+  ENDED
+}
+
+class Result <<{ ok, data | error }>> {
+  +ok : boolean
+  +data : object
+  +error : { code, message }
+}
+
+class Activity <<src/activity.js>> {
+  +phase : string = 'NOT_IMPORTED'
+  +groupCount : number | null = null
+  +sheet : object | null = null
+  +questions : Question[] = []
+  +submissions : Map = new Map()
+  ..001 實作..
+  +setGroupCount(count) : Result
+  +checkCanImport() : Result
+  +importSheet({ sheet, questions }) : Result
+  +start() : Result
+  +end() : Result
+  +getPhaseSnapshot() : PhaseSnapshot
+  ..003 實作（範圍外）..
+  +submit({ group, questionNumber, answer }) : Result
+  +getTeacherState()
+  +getGroupState(group)
+  +getResults()
+  +getExportData()
+}
+
+class Question {
+  +number : number
+  +answerCell : { row, col }
+}
+
+class PhaseSnapshot <<複本>> {
+  +phase : string
+  +groupCount : number | null
+  +questionNumbers : number[]
+}
+
+class Server <<src/server.js>> {
+  -activity : Activity
+  -modules : FeatureModule[]
+  +publishAll()
+  +publishTeacher()
+  +publishGroup(group)
+}
+
+interface FeatureModule {
+  +registerRoutes(app, ctx)
+  +registerSocket(socket, ctx)
+  +emitState(socket, audience, ctx)
+}
+
+class RolesModule <<src/features/roles.js>> {
+  +registerSocket(socket, ctx)
+  +emitState(socket, audience, ctx)
+  ..事件..
+  teacher:join
+  teacher:setGroupCount
+  teacher:start
+  teacher:end
+  student:joinGroup
+  ..
+  -evictOutOfRange(ctx)
+}
+
+class Ctx <<ctx>> {
+  +activity : Activity
+  +publishAll()
+  +publishTeacher()
+  +publishGroup(group)
+}
+
+class SocketData <<socket.data>> {
+  +role : 'guest' | 'teacher' | 'student'
+  +group : number | null
+}
+
+class App <<window.app（前端）>> {
+  +socket
+  +state : { phase, group }
+  +showError(error)
+}
+
+Activity --> PHASES
+Activity "1" o-- "0..*" Question
+Activity ..> Result
+Activity ..> PhaseSnapshot
+Server "1" *-- "1" Activity
+Server "1" o-- "4" FeatureModule
+RolesModule ..|> FeatureModule
+Server ..> Ctx : 傳給模組
+RolesModule ..> SocketData : 唯一寫入者
+RolesModule ..> Activity : 透過 ctx
+
+note right of Activity
+  合法轉移：
+  NOT_IMPORTED ─ importSheet → READY
+  READY ─ importSheet → READY（清空 submissions，保留組數）
+  READY ─ start [groupCount ≠ null] → ANSWERING
+  ANSWERING ─ end → ENDED
+  其他：INVALID_PHASE / GROUP_COUNT_NOT_SET
+  setGroupCount：僅 NOT_IMPORTED、READY；
+  正整數 number，否則 INVALID_GROUP_COUNT
+end note
+@enduml
