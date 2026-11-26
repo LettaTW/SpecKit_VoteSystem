@@ -1,0 +1,5 @@
+node_modules/
+credentials/
+.env
+plantuml.jar
+.claude/settings.local.json
