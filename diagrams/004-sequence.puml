@@ -1,0 +1,62 @@
+@startuml 004-sequence
+title 004 結果檢視與匯出 — 時序圖
+
+skinparam shadowing false
+
+actor "老師" as Teacher
+participant "teacher-export.js" as UI
+participant "results.js\n（老師端與學生端）" as View
+participant "server.js\n+ features/export.js" as Route
+participant "Activity" as A
+participant "sheets/client.js" as Client
+participant "sheets/locator.js" as Locator
+participant "Google Sheets API" as API
+
+== 顯示結果 ==
+Teacher -> Route : 結束搶答（001 事件）
+Route -> A : getResults()
+A --> Route : 各題結果（只在 ENDED）
+Route -> View : phase，之後 results
+View -> View : 老師端，或已選組的學生端才顯示
+note over View, Route : ENDED 之後的新連線同樣收到 results
+
+== 匯出 ==
+Teacher -> UI : 按匯出
+UI -> Teacher : 確認視窗：有勝者題目的填空格會被覆蓋
+break 老師按取消
+  UI -> UI : 不送出請求
+end
+Teacher -> UI : 確定
+UI -> UI : 停用按鈕、顯示進行中
+UI -> Route : POST /api/export {}
+Route -> A : getExportData()
+alt 尚未結束
+  A --> Route : null
+  Route --> UI : INVALID_PHASE（409）
+else 已結束
+  A --> Route : { sheet, cells }
+  Route -> Client : exportAnswers(sheet, cells)
+  alt cells 為空
+    Client --> Route : ok { writtenCount: 0 }
+  else 有勝出答案
+    Client -> Client : 檢查金鑰、載入 Sheets 模組（不計時）
+    note over Client, API : 以下超過 30 秒沒有回應 → SHEETS_API_ERROR
+    Client -> API : spreadsheets.get（合併範圍、分頁名稱）
+    API --> Client : 分頁資訊或錯誤
+    loop 每個 cell
+      Client -> Locator : resolveMergeTopLeft、toA1
+      Locator --> Client : A1 位置
+    end
+    alt 兩題指向同一格
+      Client --> Route : INVALID_INPUT（不寫入）
+    else
+      Client -> API : values.batchUpdate（RAW，一次寫完）
+      API --> Client : 完成或錯誤
+      Client --> Route : ok { writtenCount } 或 error
+    end
+  end
+  Route --> UI : 200、400 或 502（Activity 不變）
+end
+UI -> UI : 恢復按鈕
+UI --> Teacher : 寫入題數，或原因與修正方式
+@enduml

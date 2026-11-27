@@ -1,0 +1,95 @@
+@startuml 004-class
+!pragma layout smetana
+title 004 結果檢視與匯出 — 類別圖
+
+skinparam shadowing false
+hide empty members
+
+class ExportModule <<src/features/export.js>> {
+  +createExportModule({ sheets }?) : ExportModule
+  +registerRoutes(app, ctx)
+  +emitState(socket, audience, ctx)
+  ..路由與事件..
+  POST /api/export
+  results { results }
+}
+
+class Activity <<src/activity.js，003 已實作>> #EEEEEE {
+  +getResults() : QuestionResult[] | null
+  +getExportData() : ExportData | null
+}
+
+class SheetsClient <<src/sheets/client.js>> {
+  +importSheet(url) （002）
+  +exportAnswers(sheet, cells) : Promise<ExportReply>
+  -write(sheetsApi, sheet, cells, signal)
+  ..讀寫共用（002 建立，004 擴充）..
+  -connect(messages) : Result
+  -withTimeLimit(work, messages)
+  -toError(err, messages)
+  -tabsOf(data) （加上 merges）
+}
+
+class Locator <<src/sheets/locator.js>> {
+  +quoteSheetTitle(title) : string （002）
+  +toA1(sheetTitle, cell) : string
+  +resolveMergeTopLeft(cell, merges) : Cell
+}
+
+class QuestionResult <<data>> {
+  +number : number
+  +winner : { group, answer } | null
+}
+
+class ExportData <<data>> {
+  +sheet : SheetRef
+  +cells : ExportCell[]
+}
+
+class SheetRef <<data>> {
+  +spreadsheetId : string
+  +sheetId : number
+  +sheetTitle : string
+}
+
+class ExportCell <<data>> {
+  +answerCell : Cell
+  +answer : string
+}
+
+class Cell <<data>> {
+  +row : number
+  +col : number
+}
+
+class ExportReply <<{ ok, data | error }>> {
+  +ok : boolean
+  +data : { writtenCount }
+  +error : { code, message }
+}
+
+enum ExportErrorCode {
+  INVALID_INPUT
+  INVALID_PHASE
+  SHEET_NOT_FOUND
+  SHEET_PERMISSION
+  SHEETS_AUTH
+  SHEETS_API_ERROR
+  INTERNAL_ERROR
+}
+
+ExportModule ..> Activity : 讀取結果與匯出資料
+ExportModule ..> SheetsClient : 寫回
+SheetsClient ..> Locator : 座標換算
+Activity ..> QuestionResult
+Activity ..> ExportData
+ExportData *-- "1" SheetRef
+ExportData *-- "0..*" ExportCell
+ExportCell *-- "1" Cell
+SheetsClient ..> ExportReply
+ExportReply ..> ExportErrorCode : error.code
+
+note bottom of Cell
+  0-based
+end note
+@enduml

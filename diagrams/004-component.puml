@@ -1,0 +1,46 @@
+@startuml 004-component
+!pragma layout smetana
+title 004 結果檢視與匯出 — 組件圖
+
+skinparam componentStyle rectangle
+skinparam shadowing false
+
+actor "老師" as Teacher
+actor "學生" as Student
+
+package "瀏覽器（純 HTML/JS）" {
+  [teacher.js / student.js（001）\nwindow.app] as AppJs #EEEEEE
+  [results.js\nresults-section（兩端共用）] as ResultsUI
+  [teacher-export.js\nexport-section] as ExportUI
+}
+
+node "Node.js 伺服器" {
+  [src/server.js（001）\nregisterRoutes、emitState、publish*] as Server #EEEEEE
+  [src/features/export.js\nPOST /api/export、results 事件] as ExportRoute
+  [src/activity.js（003 提供）\ngetResults / getExportData] as Activity #EEEEEE
+  [src/sheets/client.js\nexportAnswers] as Client
+  [src/sheets/locator.js（純函式）\ntoA1、resolveMergeTopLeft] as Locator
+}
+
+cloud "Google Sheets API" as API
+
+Teacher --> ResultsUI
+Teacher --> ExportUI : 按匯出
+Student --> ResultsUI
+
+ResultsUI ..> AppJs : 使用 window.app
+ExportUI ..> AppJs : 使用 window.app
+
+Server --> ExportRoute
+ExportRoute ..> ResultsUI : results（只在 ENDED）
+ExportUI --> ExportRoute : POST /api/export
+ExportRoute --> Activity : ctx.activity
+ExportRoute --> Client : exportAnswers(sheet, cells)
+Client --> Locator
+Client --> API : spreadsheets.get\nvalues.batchUpdate（RAW）
+
+note bottom of Locator
+  依匯入時記錄的位置換算，
+  不寫死任何儲存格
+end note
+@enduml
