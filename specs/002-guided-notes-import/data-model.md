@@ -68,7 +68,7 @@
 | `SHEET_NOT_FOUND`（試算表） | 找不到這份試算表。請確認網址是否完整、檔案是否仍存在。 |
 | `SHEET_NOT_FOUND`（分頁） | 找不到網址指定的分頁。請切到要匯入的分頁後重新複製網址。 |
 | `SHEET_PERMISSION` | 沒有讀取權限。請把試算表共用給服務帳號的電子郵件，並確認已啟用 Google Sheets API。 |
-| `SHEETS_AUTH` | 服務帳號金鑰未設定或無效。請依 README 設定 GOOGLE_APPLICATION_CREDENTIALS 後重試。 |
+| `SHEETS_AUTH` | 服務帳號金鑰未設定或無效。請依 README 設定 GOOGLE_APPLICATION_CREDENTIALS；若金鑰放在網路磁碟，請確認磁碟已連線後重試。 |
 | `SHEETS_API_ERROR` | 讀取 Google Sheets 失敗。請確認檔案是 Google 試算表（不是上傳的 Excel 檔）、網路正常，稍後再試。 |
 | `SHEETS_API_ERROR`（逾時） | 讀取超過 30 秒沒有回應。請檢查網路後重試。 |
 | `INVALID_PHASE` | 沿用 001 的訊息：搶答已經開始或已結束，不能再匯入題目。 |

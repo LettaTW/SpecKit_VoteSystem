@@ -109,16 +109,37 @@ async function startServer(t, sheets) {
         server.io.close(() => resolve());
       }),
   );
-  const base = `http://127.0.0.1:${server.httpServer.address().port}`;
+  const { port } = server.httpServer.address();
 
-  /** POST /api/import；body 為字串時原樣送出 */
-  async function post(body, { contentType = 'application/json' } = {}) {
-    const res = await fetch(`${base}/api/import`, {
-      method: 'POST',
-      headers: contentType ? { 'Content-Type': contentType } : {},
-      body: typeof body === 'string' || body === undefined ? body : JSON.stringify(body),
+  /**
+   * POST /api/import；body 為字串時原樣送出。
+   * 不用 fetch：listen(0) 偶爾分到 fetch 拒絕的連接埠（bad port），使測試不穩定。
+   */
+  function post(body, { contentType = 'application/json' } = {}) {
+    const http = require('node:http');
+    const payload = typeof body === 'string' || body === undefined ? body : JSON.stringify(body);
+    const headers = contentType ? { 'Content-Type': contentType } : {};
+    return new Promise((resolve, reject) => {
+      const request = http.request(
+        { host: '127.0.0.1', port, path: '/api/import', method: 'POST', headers },
+        (res) => {
+          let text = '';
+          res.setEncoding('utf8');
+          res.on('data', (chunk) => {
+            text += chunk;
+          });
+          res.on('end', () => {
+            try {
+              resolve({ status: res.statusCode, body: JSON.parse(text) });
+            } catch (err) {
+              reject(err);
+            }
+          });
+        },
+      );
+      request.on('error', reject);
+      request.end(payload);
     });
-    return { status: res.status, body: await res.json() };
   }
 
   return { ...server, post, published };

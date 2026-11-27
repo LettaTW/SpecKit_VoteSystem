@@ -1,0 +1,52 @@
+/* 004 結果與匯出區樣式（只使用 #results-section、#export-section 底下的選擇器） */
+
+/* ---------- 搶答結果 ---------- */
+
+#results-section .results-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+#results-section th,
+#results-section td {
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+#results-section .results-number,
+#results-section .results-group {
+  white-space: nowrap;
+}
+
+#results-section .results-answer {
+  width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#results-section .results-none {
+  color: var(--muted);
+}
+
+/* ---------- 匯出 ---------- */
+
+#export-section .export-message {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+
+#export-section .export-message-success {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+#export-section .export-message-error {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
