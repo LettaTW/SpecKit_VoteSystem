@@ -36,6 +36,18 @@ function sendFailure(res, result) {
   res.status(STATUS[result.error.code] || 500).json(result);
 }
 
+/**
+ * 在寫入內容前註記勝出組別，例如「第 2 組：CPU」。
+ * getExportData() 的 cells 與 getResults() 中有勝者的題目同樣依題目順序
+ * （specs/003-buzz-answering/data-model.md）；對不上時 throw，不寫入任何內容。
+ */
+function labelWithGroup(cells, results) {
+  const winners = results.filter((r) => r.winner !== null).map((r) => r.winner);
+  const aligned = winners.length === cells.length && cells.every((c, i) => c.answer === winners[i].answer);
+  if (!aligned) throw new Error('結果與匯出資料不一致');
+  return cells.map((c, i) => ({ answerCell: c.answerCell, answer: `第 ${winners[i].group} 組：${c.answer}` }));
+}
+
 function createExportModule({ sheets = createSheetsClient() } = {}) {
   function registerRoutes(app, ctx) {
     app.post(PATH, async (req, res) => {
@@ -44,7 +56,8 @@ function createExportModule({ sheets = createSheetsClient() } = {}) {
         const exportData = ctx.activity.getExportData();
         if (exportData === null) return sendFailure(res, fail('INVALID_PHASE', MESSAGES.INVALID_PHASE));
 
-        const result = await sheets.exportAnswers(exportData.sheet, exportData.cells);
+        const cells = labelWithGroup(exportData.cells, ctx.activity.getResults());
+        const result = await sheets.exportAnswers(exportData.sheet, cells);
         if (!result.ok) return sendFailure(res, result);
 
         const { writtenCount } = result.data;

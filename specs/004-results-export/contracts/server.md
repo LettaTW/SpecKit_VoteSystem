@@ -24,14 +24,17 @@ module.exports.createExportModule = createExportModule;   // createExportModule(
 | `SHEET_NOT_FOUND`、`SHEET_PERMISSION`、`SHEETS_AUTH`、`SHEETS_API_ERROR` | 同左 | 502 |
 | 非預期例外 | `INTERNAL_ERROR` | 500 |
 
-處理順序：`getExportData()` → `sheets.exportAnswers(sheet, cells)` → 回應。
+處理順序：`getExportData()` → 以 `getResults()` 在每個答案前加上 `第 N 組：`（research R10）→ `sheets.exportAnswers(sheet, cells)` → 回應。
+兩者對不上時回 `INTERNAL_ERROR`，不呼叫 client。
 不修改 `Activity`、不呼叫 `publish*`。回應不含試算表資訊與填空格位置。
 
 ## 必測案例（`test/export.test.js`）
 
 | 類型 | 案例 | 預期 |
 |---|---|---|
-| 正常 | `ENDED` 匯出 | 200、client 收到只含勝者的 cells |
+| 正常 | `ENDED` 匯出 | 200、client 收到只含勝者的 cells，答案為 `第 N 組：答案` |
+| 邊界 | 前面題目無人作答、答案本身像組別註記、重複匯出 | 組別對到正確答案；不重複加註 |
+| 錯誤 | 結果與匯出資料對不上 | 500，client 未呼叫 |
 | 正常 | `ENDED` 時連線與結束當下 | 收到 `results`，且在 `phase` 之後 |
 | 邊界 | 全部無人作答 | 200、`writtenCount: 0` |
 | 邊界 | 失敗後重試 | 第二次成功；`getResults` 不變 |

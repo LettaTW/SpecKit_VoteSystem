@@ -380,7 +380,7 @@ describe('US2 client exportAnswers', () => {
 // US2：路由正常案例（T010）
 // ---------------------------------------------------------------------------
 describe('US2 POST /api/export', () => {
-  test('ENDED 回 200，client 只收到勝者的資料', async (t) => {
+  test('ENDED 回 200，client 只收到勝者的資料，答案前註記組別', async (t) => {
     const sheets = fakeSheets();
     const server = await startServer(t, sheets);
     advance(server.activity);
@@ -394,13 +394,57 @@ describe('US2 POST /api/export', () => {
       {
         sheet: { ...SHEET },
         cells: [
-          { answerCell: { row: 4, col: 6 }, answer: 'CPU' },
-          { answerCell: { row: 6, col: 6 }, answer: '=1+1' },
+          { answerCell: { row: 4, col: 6 }, answer: '第 2 組：CPU' },
+          { answerCell: { row: 6, col: 6 }, answer: '第 1 組：=1+1' },
         ],
       },
     ]);
     assert.equal(server.activity.phase, 'ENDED');
+    // 組別只加在寫入內容上，畫面結果與保存的作答不變
     assert.deepEqual(server.activity.getResults(), before);
+    assert.equal(server.activity.getExportData().cells[0].answer, 'CPU');
+  });
+
+  test('前面的題目無人作答時，組別仍對到正確的答案', async (t) => {
+    const sheets = fakeSheets();
+    const server = await startServer(t, sheets);
+    advance(server.activity, 'ANSWERING', { submit: false });
+    server.activity.submit({ group: 3, questionNumber: 3, answer: '堆疊' });
+    server.activity.submit({ group: 1, questionNumber: 2, answer: '第 9 組：假冒' });
+    server.activity.end();
+
+    await server.post();
+
+    assert.deepEqual(
+      sheets.calls[0].cells.map((c) => [c.answerCell.row, c.answer]),
+      [
+        [6, '第 1 組：第 9 組：假冒'],
+        [8, '第 3 組：堆疊'],
+      ],
+    );
+  });
+
+  test('重複匯出不會重複加上組別', async (t) => {
+    const sheets = fakeSheets();
+    const server = await startServer(t, sheets);
+    advance(server.activity);
+    await server.post();
+    await server.post();
+    assert.deepEqual(sheets.calls[1].cells, sheets.calls[0].cells);
+  });
+
+  test('結果與匯出資料對不上時不寫入', async (t) => {
+    t.mock.method(console, 'error', () => {});
+    const sheets = fakeSheets();
+    const server = await startServer(t, sheets);
+    advance(server.activity);
+    server.activity.getResults = () => [{ number: 1, winner: { group: 1, answer: '不是同一個答案' } }];
+
+    const res = await server.post();
+
+    assert.equal(res.status, 500);
+    assert.equal(res.body.error.code, 'INTERNAL_ERROR');
+    assert.equal(sheets.calls.length, 0);
   });
 
   test('全部無人作答回 writtenCount 0', async (t) => {

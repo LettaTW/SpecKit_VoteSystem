@@ -50,6 +50,13 @@ design D4（匯出方式）、D5（`results` 事件）已決定的事項不重�
 - **Rationale**: 沿用 001 的推送路徑，新連線與重新整理自然取得（FR-005）。`results` 比 `phase` 晚到（模組順序固定），所以兩個事件都要重繪。
 - **Alternatives considered**: 兩端各寫一個檔案 → 違反介面規定的共用 `results.js`。
 
+## R10. 組別註記（2026-11-28 追加）
+
+- **Decision**: 路由在呼叫 `exportAnswers` 前，把每個 `answer` 換成 `第 N 組：答案`。組別取自 `getResults()` 中有勝者的題目，
+  與 `getExportData().cells` 依相同順序對應；數量或答案對不上時回 `INTERNAL_ERROR`，不寫入。
+- **Rationale**: 兩個方法的順序由 003 的資料模型保證；不需要修改組員 A 的 `activity.js`。
+- **Alternatives considered**: 讓 `getExportData()` 帶組別 → 要改 `activity.js` 與介面 4.3；寫在儲存格附註或另一格 → 使用者選擇寫在同一格。
+
 ## R9. 路由與紀錄
 
 - **Decision**: `POST /api/export` 不讀 body；比照 002 註冊同路徑的錯誤處理器，不加匯出鎖定。log 只印 `[export] 成功：N 題` 或 `[export] 失敗：<code>`。

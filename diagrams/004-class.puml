@@ -9,6 +9,7 @@ class ExportModule <<src/features/export.js>> {
   +createExportModule({ sheets }?) : ExportModule
   +registerRoutes(app, ctx)
   +emitState(socket, audience, ctx)
+  -labelWithGroup(cells, results) : ExportCell[]
   ..路由與事件..
   POST /api/export
   results { results }
