@@ -35,6 +35,9 @@ alt 尚未結束
   Route --> UI : INVALID_PHASE（409）
 else 已結束
   A --> Route : { sheet, cells }
+  Route -> A : getResults()
+  A --> Route : 各題勝出組別
+  Route -> Route : 答案前加上「第 N 組：」\n（對不上 → INTERNAL_ERROR，不寫入）
   Route -> Client : exportAnswers(sheet, cells)
   alt cells 為空
     Client --> Route : ok { writtenCount: 0 }

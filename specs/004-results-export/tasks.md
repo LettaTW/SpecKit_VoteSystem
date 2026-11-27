@@ -108,6 +108,15 @@
 
 ---
 
+## Phase 7: 追加變更 - 匯出註記組別（2026-11-28，US2）
+
+- [X] T028 [US2] 在 `test/export.test.js` 修改路由正常案例並新增組別註記案例（contracts/server.md），確認先失敗
+- [X] T029 [US2] 在 `src/features/export.js` 呼叫 `exportAnswers` 前加上組別註記（research R10）；執行 `npm test`
+- [X] T030 [US2] 更新 `README.md` 004 章節、`specs/004-results-export/` 的規格、計畫、合約與 `diagrams/004-class.puml`、`004-sequence.puml`，重轉 PNG
+- [X] T031 [US2] 以真實試算表匯出驗證寫入內容，結果記入 `specs/004-results-export/quickstart.md`「驗收紀錄」
+
+---
+
 ## Dependencies & Execution Order
 
 ```text
