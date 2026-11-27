@@ -1,0 +1,42 @@
+@startuml 002-component
+!pragma layout smetana
+title 002 Guided Notes 匯入 — 組件圖
+
+skinparam componentStyle rectangle
+skinparam shadowing false
+
+actor "老師" as Teacher
+
+package "瀏覽器（純 HTML/JS）" {
+  [teacher.js（001）\nwindow.app] as TeacherUI #EEEEEE
+  [teacher-import.js + import.css\nimport-section] as ImportUI
+}
+
+node "Node.js 伺服器" {
+  [src/server.js（001）\nexpress.json()、publishAll] as Server #EEEEEE
+  [src/features/import.js\nPOST /api/import] as ImportRoute
+  [src/activity.js（001）\ncheckCanImport / importSheet] as Activity #EEEEEE
+  [src/sheets/client.js\ncreateSheetsClient、importSheet] as Client
+  [src/sheets/locator.js（純函式）\nparseSheetUrl、locateQuestions] as Locator
+}
+
+file "服務帳號金鑰\n（repo 外或 credentials/）" as Key
+cloud "Google Sheets API" as API
+
+Teacher --> ImportUI : 貼上網址
+ImportUI ..> TeacherUI : 使用 window.app
+ImportUI --> ImportRoute : POST /api/import { url }
+Server --> ImportRoute : registerRoutes(app, ctx)
+ImportRoute --> Activity : ctx.activity
+ImportRoute --> Client : importSheet(url)
+ImportRoute ..> Server : ctx.publishAll()
+Server ..> TeacherUI : phase（所有連線）
+Client --> Locator
+Client --> API : spreadsheets.get\nvalues.get
+Client ..> Key : GOOGLE_APPLICATION_CREDENTIALS
+
+note bottom of Locator
+  不連線，可直接單元測試
+  不寫死任何儲存格位置
+end note
+@enduml

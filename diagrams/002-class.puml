@@ -1,0 +1,105 @@
+@startuml 002-class
+!pragma layout smetana
+title 002 Guided Notes 匯入 — 類別圖
+
+skinparam shadowing false
+hide empty members
+
+class ImportModule <<src/features/import.js>> {
+  +createImportModule({ sheets }?) : ImportModule
+  +registerRoutes(app, ctx)
+  ..路由..
+  POST /api/import
+}
+
+class Locator <<src/sheets/locator.js>> {
+  +HEADER_NUMBER : string = '題號'
+  +HEADER_ANSWER : string = '作答'
+  +quoteSheetTitle(title) : string
+  +parseSheetUrl(url) : Result<ParsedUrl>
+  +locateQuestions(grid) : Result<LocateData>
+  ..004 加入（範圍外）..
+  +toA1(sheetTitle, cell)
+  +resolveMergeTopLeft(cell, merges)
+}
+
+class SheetsClient <<src/sheets/client.js>> {
+  -api : sheets API（只有測試注入）
+  -timeoutMs : number = 30000
+  +createSheetsClient({ api, timeoutMs }?) : SheetsClient
+  +importSheet(url) : Promise<Result<ImportData>>
+  -withTimeLimit(work) : Promise<Result>
+  -read(sheetsApi, spreadsheetId, gid, signal) : Promise<Result>
+  -hasUsableCredentials() : Promise<boolean>
+  -createGoogleApi() : sheets API（每次匯入建立）
+  -tabsOf(data) : SheetTab[] | null
+  -toError(err) : Result
+  ..004 加入（範圍外）..
+  +exportAnswers(sheet, cells)
+}
+
+class Activity <<src/activity.js，001>> #EEEEEE {
+  +checkCanImport() : Result
+  +importSheet({ sheet, questions }) : Result
+}
+
+class Result <<{ ok, data | error }>> {
+  +ok : boolean
+  +data : object
+  +error : { code, message }
+}
+
+class ParsedUrl <<data>> {
+  +spreadsheetId : string
+  +gid : number | null
+}
+
+class LocateData <<data>> {
+  +questions : Question[]
+}
+
+class ImportData <<data>> {
+  +sheet : SheetRef
+  +questions : Question[]
+}
+
+class SheetRef <<data>> {
+  +spreadsheetId : string
+  +sheetId : number
+  +sheetTitle : string
+}
+
+class Question <<data>> {
+  +number : number
+  +answerCell : { row, col }
+}
+
+enum ImportErrorCode {
+  INVALID_INPUT
+  INVALID_PHASE
+  INVALID_URL
+  SHEET_NOT_FOUND
+  SHEET_PERMISSION
+  SHEETS_AUTH
+  SHEETS_API_ERROR
+  HEADER_NOT_FOUND
+  NO_QUESTIONS
+  DUPLICATE_QUESTION
+  INTERNAL_ERROR
+}
+
+ImportModule ..> SheetsClient : importSheet(url)
+ImportModule ..> Activity : 檢查階段、套用結果
+SheetsClient ..> Locator : 解析網址、定位題目
+Locator ..> ParsedUrl
+Locator ..> LocateData
+SheetsClient ..> ImportData
+ImportData *-- "1" SheetRef
+ImportData *-- "1..*" Question
+LocateData *-- "1..*" Question
+Result ..> ImportErrorCode : error.code
+
+note bottom of Question
+  row、col 為 0-based
+end note
+@enduml

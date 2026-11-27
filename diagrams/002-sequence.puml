@@ -1,0 +1,63 @@
+@startuml 002-sequence
+title 002 Guided Notes 匯入 — 時序圖
+
+skinparam shadowing false
+
+actor "老師" as Teacher
+participant "teacher-import.js" as UI
+participant "features/import.js" as Route
+participant "Activity" as A
+participant "sheets/client.js" as Client
+participant "sheets/locator.js" as Locator
+participant "Google Sheets API" as API
+participant "所有連線畫面" as All
+
+Teacher -> UI : 貼上網址、按匯入
+UI -> UI : 停用按鈕、顯示進行中
+UI -> Route : POST /api/import { url }
+
+alt url 不是非空字串
+  Route --> UI : INVALID_INPUT（400）
+else
+  Route -> A : checkCanImport()
+  alt 搶答中或已結束
+    A --> Route : INVALID_PHASE
+    Route --> UI : INVALID_PHASE（409）
+  else 未匯入或準備中
+    Route -> Client : importSheet(url)
+    Client -> Locator : parseSheetUrl(url)
+    Locator --> Client : spreadsheetId、gid 或 INVALID_URL
+    group 網址合法時
+      Client -> Client : 檢查金鑰檔、載入 Sheets 模組（不計時）\n（金鑰不可用 → SHEETS_AUTH）
+      note over Client, API : 以下超過 30 秒 → SHEETS_API_ERROR，晚到資料捨棄
+      Client -> API : spreadsheets.get（分頁資訊）
+      API --> Client : 分頁清單或錯誤
+      Client -> API : values.get（FORMATTED_VALUE）
+      API --> Client : 儲存格文字或錯誤
+      Client -> Locator : locateQuestions(grid)
+      Locator --> Client : questions 或定位錯誤\n（含題號無效的 INVALID_INPUT）
+    end
+    alt 讀取與定位成功
+      Client --> Route : ok { sheet, questions }
+      Route -> A : importSheet(data)（再次檢查階段與資料）
+      alt 套用成功
+        A --> Route : ok { questionNumbers }
+        Route --> UI : 200 { questionNumbers }
+        Route -> All : ctx.publishAll() → phase
+        UI --> Teacher : 列出題號
+      else 途中已開始搶答或資料不合法
+        A --> Route : INVALID_PHASE / INVALID_INPUT
+        Route --> UI : error（409 / 400），狀態不變
+      end
+    else 任一步驟失敗
+      Client --> Route : error（網址／API／定位）
+      Route --> UI : error（400 / 502），狀態不變
+    end
+  end
+end
+
+UI -> UI : 依目前階段恢復按鈕
+opt 失敗
+  UI --> Teacher : 顯示原因與修正方式
+end
+@enduml
