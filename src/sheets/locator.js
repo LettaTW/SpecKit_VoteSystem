@@ -5,7 +5,7 @@
  *
  * - 介面：docs/interfaces.md 6.1；specs/002-guided-notes-import/contracts/locator.md。
  * - 規則：design D3、D4；specs/002-guided-notes-import/data-model.md。
- * - 004 之後在本檔加入 toA1、resolveMergeTopLeft。
+ * - 匯出用的 toA1、resolveMergeTopLeft 屬於 004（specs/004-results-export/contracts/locator.md）。
  */
 
 const HEADER_NUMBER = '題號';
@@ -111,4 +111,39 @@ function locateQuestions(grid) {
   return ok({ questions });
 }
 
-module.exports = { HEADER_NUMBER, HEADER_ANSWER, quoteSheetTitle, parseSheetUrl, locateQuestions };
+/** 0-based 欄索引 → A1 欄字母（0→A、26→AA） */
+function columnLetters(col) {
+  let letters = '';
+  for (let n = col + 1; n > 0; n = Math.floor((n - 1) / 26)) {
+    letters = String.fromCharCode(65 + ((n - 1) % 26)) + letters;
+  }
+  return letters;
+}
+
+/** 0-based 座標 → 含工作表名稱的 A1 notation（design D4） */
+function toA1(sheetTitle, cell) {
+  return `${quoteSheetTitle(sheetTitle)}!${columnLetters(cell.col)}${cell.row + 1}`;
+}
+
+/**
+ * 座標落在合併範圍內時回傳該範圍左上角，否則回傳原座標（design D4）。
+ * merges 是 Sheets API 的格式（end 不含）；API 省略值為 0 的 start 欄位。
+ */
+function resolveMergeTopLeft(cell, merges) {
+  const { row, col } = cell;
+  const found = (Array.isArray(merges) ? merges : []).find(
+    (m) => row >= (m.startRowIndex ?? 0) && row < m.endRowIndex
+      && col >= (m.startColumnIndex ?? 0) && col < m.endColumnIndex,
+  );
+  return found ? { row: found.startRowIndex ?? 0, col: found.startColumnIndex ?? 0 } : { row, col };
+}
+
+module.exports = {
+  HEADER_NUMBER,
+  HEADER_ANSWER,
+  quoteSheetTitle,
+  parseSheetUrl,
+  locateQuestions,
+  toA1,
+  resolveMergeTopLeft,
+};
